@@ -3,7 +3,12 @@ SSET - Screen Shot &amp; Editor Tool
 
 # Screenshot-Tool (ScreenShot & EditorTool)
 
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten – ähnlich Greenshot. Ein Python-Skript, keine weitere Installation nötig. Entwickelt für Linux Mint (getestet mit Cinemon und Xfce).
+Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, eine Konffigurationsdatei und keine weitere Installation nötig. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).
+
+<img width="1478" height="964" alt="Bildschirmfoto vom 2026-10-21 15-03-23" src="https://github.com/user-attachments/assets/a42ebb70-8036-41ce-b7d7-e48b190e8be4" />
+
+<img width="1138" height="671" alt="Screenshot-Tool_blank" src="https://github.com/user-attachments/assets/3f42f523-b1f2-4425-88cd-74c5cd374b7f" />
+
 
 ## Was kann das Programm?
 
@@ -11,6 +16,9 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 - **Editor:** Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, Leinwand erweitern. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
 - **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
 - **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.
+
+<img width="1251" height="835" alt="Screenshot-Tool_Funktionen" src="https://github.com/user-attachments/assets/84e4eae6-47b4-4115-8bb9-92fb62b270ed" />
+
 
 ## Installation und Deinstallation
 
@@ -28,6 +36,36 @@ Vollständig entfernen: zusätzlich Skript und `~/.config/screenshot_tool/` lös
 ## Start-Optionen
 
 `(ohne)` Aufnahme + Editor · `--editor` leerer Editor · `DATEI` `.sset`/Bild öffnen · `--no-editor` sofort speichern + kopieren · `--delay S` · `--dir ORDNER` · `--no-clipboard`
+
+<img width="511" height="600" alt="Screenshot_2026-10-21_13-59-01" src="https://github.com/user-attachments/assets/9f680b9f-4b81-41b7-a995-215c691d66b7" />
+
+screenshot_tool.py (ohne) 
+  # Aufnahmewerkzeug und anschließende Bearbeitung im Editor 
+
+--editor 
+  # Öffnet den leeren Editor
+  # Gleiches verhalten wie das Öffnen aus dem Startmenü heraus
+ 
+--full
+  # Erstellt einen Screen des / der verfügbaren Monitore (Gesamte ANsicht) 
+ 
+--window
+  # Erstellt einen Screenshot des aktiven Fenster
+
+--no-editor 
+  # Startet das Screenshot-Tool, lässt den User die Auswahl ziehen und speichert sofort die Auswahl im angegebenen Ordner.
+  # Gleichzeitig verbleibt der Screenshot in der Zwischenablage zum Einfügen an gewünschter Stelle. 
+
+--delay 5
+  # Verzögert das Aktivieren des Tools um 5 Sekunden.
+  # Wert kann beliebig geändert werden.
+  
+--dir ORDNER 
+  # Nutzt im Homeverzeichnis des Programms einen alternativen Unternordner für die Bilder, z.B. ORDNER = Projekte, somit wird dieser Screenshot im Ordner Projekte gespeichert
+  
+ --no-clipboard
+  # Screenshot-Tool verzichtet auf die Nutzung der Zwischenablage, Bild wird nur im Editor bearbeitet und kann dort gespeichert werden. 
+
 
 ## Bedienung
 
