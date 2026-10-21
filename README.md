@@ -1,9 +1,10 @@
 # SSET
 ScreenShot & EditorTool
 
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, eine Konffigurationsdatei und keine weitere Installation nötig. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).
+Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, eine Konfigurationsdatei und keine weitere Installation nötig. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).
 
-<img width="1478" height="964" alt="Bildschirmfoto vom 2026-10-21 15-03-23" src="https://github.com/user-attachments/assets/a42ebb70-8036-41ce-b7d7-e48b190e8be4" />
+<img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />
+
 
 <img width="1138" height="671" alt="Screenshot-Tool_blank" src="https://github.com/user-attachments/assets/3f42f523-b1f2-4425-88cd-74c5cd374b7f" />
 
