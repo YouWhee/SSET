@@ -76,7 +76,9 @@ screenshot_tool.py
 
 ## Bedienung
 
-| Werkzeug (Taste) | Funktion |
+
+
+| Werkzeug / Taste(n) | Funktion / Beschreibung |
 |---|---|
 | Kamera (Strg+N) | Neuer Screenshot: Editor verschwindet, Lupenauswahl, Editor kommt zurück |
 | Auswahl (V) | Objekt anklicken, ziehen = verschieben, 8 Griffe = Größe ändern |
