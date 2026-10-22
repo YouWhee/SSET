@@ -6,7 +6,8 @@
 </div>
 
 
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript und eine Konfigurationsdatei. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).  
+Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript und eine Konfigurationsdatei. Entwickelt für Linux Mint 22.3 (Zena).  
+(getestet mit Cinnamon und Xfce).  
 
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
@@ -129,3 +130,24 @@ Beim Öffnen (Strg+O, `screenshot_tool.py datei.sset` oder Doppelklick nach `--i
 
 ### Achtung Datenschutz: 
 `base.png` enthält das *unbearbeitete* Original – geschwärzte oder verwischte Inhalte sind in der `.sset` also noch lesbar. Zum Weitergeben nur das normale PNG (oder `preview.png`) verwenden. Fehlt eine Schrift auf dem Zielrechner, nutzt das System eine Ersatzschrift. Dateien werden beim Laden geprüft; Dateien aus einer neueren Formatversion lehnt das Tool ab; ältere (Version 1 und 2) lassen sich weiterhin öffnen.
+
+
+# AI Disclosure
+
+## Zusammenfassung
+
+Dieses Repository wurde primär durch Vibe Coding mit Claude Code
+(Anthropic, Sonnet 5.5) entwickelt.
+
+## Was Claude gemacht hat
+- Code-Implementierung (Backend, Frontend, Tests)
+- Grundlage für Dokumentation und Konfiguration
+- Bug-Fixes auf Anfrage und Hinweise
+
+## Was ich gemacht habe
+- Grundlage zum gesamten Funktionensumfang
+- Anforderung an Spezifikationen der einzelnen Werkzeuge formuliert
+- Alle Outputs geprüft, angepasst und freigegeben
+- Releases getestet freigegeben
+
+
