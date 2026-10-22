@@ -36,6 +36,7 @@ Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und än
 ```bash
 sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0     # nötig
 sudo apt install xclip xdotool libnotify-bin                    # optional
+sudo chmod +x screenshot_tool.py 
 python3 screenshot_tool.py              # sofort Aufnahme, danach Editor
 python3 screenshot_tool.py --install    # optional: Menüeintrag, Programm-Icon, .sset-Dateityp (nur ~/.local/share)
 python3 screenshot_tool.py --uninstall  # entfernt Menüeintrag, Icons, Dateityp wieder
