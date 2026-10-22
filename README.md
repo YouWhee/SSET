@@ -42,8 +42,8 @@ python3 screenshot_tool.py --uninstall  # entfernt Menüeintrag, Icons, Dateityp
 ## Start-Optionen
 Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
 
+<img width="754" height="653" alt="Screenshot_Tastenbelegung" src="https://github.com/user-attachments/assets/26a68e78-95c4-4d75-b3f8-8cc813eac65b" />
 
-<img width="511" height="600" alt="Screenshot_2026-10-21_13-59-01" src="https://github.com/user-attachments/assets/9f680b9f-4b81-41b7-a995-215c691d66b7" />
 
 ```bash
 screenshot_tool.py (ohne) 
@@ -113,6 +113,10 @@ Eine `.sset`-Datei ist ein **ZIP-Container** (zur Not in `.zip` umbenennen):
 | `preview.png` | Das fertige Bild, genau wie beim normalen PNG-Speichern |
 | `base.png` | Ausgangsbild ohne Bearbeitungen (Zuschnitt/Leinwand sind bereits enthalten) |
 | `items.json` | Alle Objekte in Zeichenreihenfolge mit allen Eigenschaften (Typ, Position, Farben, Linienbreite, Füllung, Schrift, Format, Text/Zahl, Stärke) |
-| `manifest.json` | Format, Version (aktuell 2), Größe, Anzahl Objekte, Zeitstempel |
+| `images/N.png` | Eingefügte Bilder (ab Version 3), in `items.json` referenziert |
+| `manifest.json` | Format, Version (aktuell 3), Größe, Anzahl Objekte, Zeitstempel |
 
-Beim Öffnen (Strg+O, `screenshot_tool.py datei.sset` oder Doppelklick nach `--install`) sind **alle Rechtecke, Texte, Schwärzungen und Verwischungen wieder frei editierbar**; Verwischen wird neu aus dem Ausgangsbild berechnet. **Achtung Datenschutz:** `base.png` enthält das *unbearbeitete* Original – geschwärzte oder verwischte Inhalte sind in der `.sset` also noch lesbar. Zum Weitergeben nur das normale PNG (oder `preview.png`) verwenden. Fehlt eine Schrift auf dem Zielrechner, nutzt das System eine Ersatzschrift. Dateien werden beim Laden geprüft; Dateien aus einer neueren Formatversion lehnt das Tool ab; ältere (Version 1) lassen sich weiterhin öffnen.
+Beim Öffnen (Strg+O, `screenshot_tool.py datei.sset` oder Doppelklick nach `--install`) sind **alle Rechtecke, Texte, Schwärzungen und Verwischungen wieder frei editierbar**; Verwischen wird neu aus dem Ausgangsbild berechnet. 
+
+### Achtung Datenschutz: 
+`base.png` enthält das *unbearbeitete* Original – geschwärzte oder verwischte Inhalte sind in der `.sset` also noch lesbar. Zum Weitergeben nur das normale PNG (oder `preview.png`) verwenden. Fehlt eine Schrift auf dem Zielrechner, nutzt das System eine Ersatzschrift. Dateien werden beim Laden geprüft; Dateien aus einer neueren Formatversion lehnt das Tool ab; ältere (Version 1 und 2) lassen sich weiterhin öffnen.
