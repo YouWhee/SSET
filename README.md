@@ -2,19 +2,19 @@
 ## ScreenShot&EditorTool
 
 <div align=center>
-<img width="128" height="128" alt="screenshot-tool" src="https://github.com/user-attachments/assets/9ef0a274-e3e6-45ff-ba02-7c74dc639e59" />
+<img width="128" height="128" alt="screenshot-tool" src="https://github.com/user-attachments/assets/9ef0a274-e3e6-45ff-ba02-7c74dc639e59" />  
 </div>
 
 
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript und eine Konfigurationsdatei. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).
+Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript und eine Konfigurationsdatei. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).  
 
-<img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />
-
-
-<img width="1153" height="672" alt="Screenshot_2026-10-22_13-58-10" src="https://github.com/user-attachments/assets/1a67d90c-12e7-46a6-b778-f355b4baef28" />
+<img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
 
-## Was kann das Programm?
+<img width="1153" height="672" alt="Screenshot_2026-10-22_13-58-10" src="https://github.com/user-attachments/assets/1a67d90c-12e7-46a6-b778-f355b4baef28" />  
+
+
+## Was kann das Programm?  
 
 **Aufnahme** 
 Bildschirm wird eingefroren 
@@ -25,13 +25,13 @@ Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, 
 **Bilder aus der Zwischenablage einfügen** 
 Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt)
 **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
-**Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.
+**Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.  
 
-<img width="1251" height="835" alt="Screenshot-Tool_Funktionen" src="https://github.com/user-attachments/assets/84e4eae6-47b4-4115-8bb9-92fb62b270ed" />
+<img width="1251" height="835" alt="Screenshot-Tool_Funktionen" src="https://github.com/user-attachments/assets/84e4eae6-47b4-4115-8bb9-92fb62b270ed" />  
 
 
-## Installation und Deinstallation
-
+## Installation und Deinstallation  
+  
 ```bash
 sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0     # nötig
 sudo apt install xclip xdotool libnotify-bin                    # optional
