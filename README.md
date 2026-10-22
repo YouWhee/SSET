@@ -39,9 +39,12 @@ python3 screenshot_tool.py              # sofort Aufnahme, danach Editor
 python3 screenshot_tool.py --install    # optional: Menüeintrag, Programm-Icon, .sset-Dateityp (nur ~/.local/share)
 python3 screenshot_tool.py --uninstall  # entfernt Menüeintrag, Icons, Dateityp wieder
 ```
-**Vollständig entfernen:** zusätzlich zum Skript `~/.config/screenshot_tool/` löschen (Screenshots bleiben unberührt). 
+**Vollständig entfernen:**   
+zusätzlich zum Skript `~/.config/screenshot_tool/` löschen.  
+(Screenshots bleiben unberührt). 
 
-**Abhängigkeiten:** Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *Optional:* `xclip` (Zwischenablage bleibt nach Programmende erhalten; ohne xclip nur, solange das Tool läuft), `xdotool` (`--window`), `libnotify-bin` (Benachrichtigung). **Nur X11, kein Wayland.**
+**Abhängigkeiten:**  
+Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *Optional:* `xclip` (Zwischenablage bleibt nach Programmende erhalten; ohne xclip nur, solange das Tool läuft), `xdotool` (`--window`), `libnotify-bin` (Benachrichtigung). **Nur X11, kein Wayland.**
 
 ## Start-Optionen
 Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
