@@ -82,11 +82,9 @@ screenshot_tool.py
  --no-clipboard
   # Screenshot-Tool verzichtet auf die Nutzung der Zwischenablage, Bild wird nur im Editor bearbeitet und kann dort gespeichert werden. 
 ```
-
-## Bedienung
-
-
-
+  
+## Bedienung  
+  
 | Werkzeug / Taste(n) | Funktion / Beschreibung |
 |---|---|
 | Kamera (Strg+N) | Neuer Screenshot: Editor verschwindet, Lupenauswahl, Editor kommt zurück |
@@ -100,11 +98,11 @@ screenshot_tool.py
 | Verwischen (B) | Verpixelt den Bereich (Mosaik, nicht rückrechenbar), Stärke = Blockgröße |
 | Zuschneiden (C) | Bereich aufziehen/anpassen, **Enter** übernimmt, Esc verwirft |
 | Leinwand erweitern | Dialog: Rand links/oben/rechts/unten in px + Füllfarbe |
-
+  
 **Tasten:** `V R E L A T N H S B C` Werkzeugwahl · `Strg+Z` / `Strg+Y` zurück/vor · `Entf` löschen · Pfeile bewegen Objekt (Umschalt = 10 px) · `Strg+Mausrad`, `Strg++/−`, `Strg+0` Zoom · `Esc` / Rechtsklick zurück zur Auswahl · `Strg+Q` schließen. Bei der Aufnahme: `Enter`/Leertaste Ecke setzen, `+`/`−` Lupen-Zoom, Rechtsklick Auswahl zurücksetzen, `Esc` Abbruch.
-
-## Speichern
-
+  
+## Öffnen / Speichern / Copy & Paste 
+  
 | Schaltfläche (Taste) | Ergebnis |
 |---|---|
 | Öffnen (Strg+O) | `.sset`, PNG, JPEG, BMP in den Editor laden |
@@ -112,7 +110,8 @@ screenshot_tool.py
 | Speichern unter (Strg+Umschalt+S) | Beliebiger Pfad als PNG, JPEG (Qualität 95), BMP oder `.sset` |
 | Bearbeitbar speichern (Strg+E) | `.sset` – PNG + alle Bearbeitungen |
 | Kopieren (Strg+C) | Fertiges Bild in die Zwischenablage |
-
+| Einfügen (Strg+V) | Bildinhalte aus der  Zwischenablage einfügen|
+  
 **Persönliche Konfiguration:** `~/.config/screenshot_tool/settings.json` (bzw. `$XDG_CONFIG_HOME`), sofort bei jeder Änderung geschrieben. Gespeichert pro Werkzeug: Farbe, Linienbreite, Füllung, Füllfarbe, Schriftart/-größe, Verwischstärke; dazu zuletzt gewähltes Werkzeug, Leinwand-Füllfarbe und letzter Speicherordner. **Zurücksetzen:** Kreispfeil-Symbol in der zweiten Leiste (mit Rückfrage) oder Datei löschen. Bereits gezeichnete Objekte bleiben unverändert.
 
 ## Das Format `.sset`
