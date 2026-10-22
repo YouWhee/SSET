@@ -46,7 +46,7 @@ Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck
 
 
 ```bash
-screenshot_tool.py (ohne) 
+screenshot_tool.py 
   # Aufnahmewerkzeug und anschließende Bearbeitung im Editor 
 
 --editor 
@@ -54,7 +54,7 @@ screenshot_tool.py (ohne)
   # Gleiches verhalten wie das Öffnen aus dem Startmenü heraus
  
 --full
-  # Erstellt einen Screen des / der verfügbaren Monitore (Gesamte ANsicht) 
+  # Erstellt einen Screenshot des / der verfügbaren Monitore (Gesamte Ansicht) 
  
 --window
   # Erstellt einen Screenshot des aktiven Fenster
