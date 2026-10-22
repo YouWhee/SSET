@@ -1,55 +1,27 @@
-<img width="256" height="256" alt="screenshot-tool" src="https://github.com/user-attachments/assets/1f597928-5796-4468-9182-4ead081cedca" /># SSET
-ScreenShot & EditorTool
-
-!<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
-  <title>Screenshot-Tool</title>
-  <!-- Hintergrund -->
-  <rect x="2" y="2" width="60" height="60" rx="13" fill="#2161E0"/>
-  <!-- Auswahlrahmen -->
-  <rect x="11" y="13" width="38" height="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.95"
-        stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"/>
-  <!-- Fadenkreuz -->
-  <g stroke="#FF9E1A" stroke-width="2.4" stroke-linecap="round">
-    <line x1="28" y1="7" x2="28" y2="22"/>
-    <line x1="28" y1="34" x2="28" y2="49"/>
-    <line x1="6" y1="28" x2="21" y2="28"/>
-    <line x1="35" y1="28" x2="54" y2="28"/>
-  </g>
-  <!-- Lupe -->
-  <line x1="51.5" y1="51.5" x2="58" y2="58" stroke="#122B80" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="43" cy="43" r="12" fill="#EDF5FF" stroke="#122B80" stroke-width="3.2"/>
-  <g>
-    <rect x="36.7" y="36.7" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
-    <rect x="40.9" y="36.7" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
-    <rect x="45.1" y="36.7" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
-    <rect x="36.7" y="40.9" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
-    <rect x="40.9" y="40.9" width="4.2" height="4.2" fill="#FF9E1A"/>
-    <rect x="45.1" y="40.9" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
-    <rect x="36.7" y="45.1" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
-    <rect x="40.9" y="45.1" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
-    <rect x="45.1" y="45.1" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
-  </g>
-</svg>
-[Uploading screenshot-tool.svg…]()
+# SSET
+## ScreenShot&EditorTool
 
 
-
-
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, eine Konfigurationsdatei und keine weitere Installation nötig. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).
+Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript und eine Konfigurationsdatei. Entwickelt für Linux Mint (getestet mit Cinnamon und Xfce).
 
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />
 
 
-<img width="1138" height="671" alt="Screenshot-Tool_blank" src="https://github.com/user-attachments/assets/3f42f523-b1f2-4425-88cd-74c5cd374b7f" />
+<img width="1153" height="672" alt="Screenshot_2026-10-22_13-58-10" src="https://github.com/user-attachments/assets/1a67d90c-12e7-46a6-b778-f355b4baef28" />
 
 
 ## Was kann das Programm?
 
-- **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster (`--window`).
-- **Editor:** Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, Leinwand erweitern. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
-- **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
-- **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.
+**Aufnahme** 
+Bildschirm wird eingefroren 
+**Fadenkreuz + Lupe** 
+(15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster (`--window`).
+**Editor** 
+Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, Leinwand erweitern. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
+**Bilder aus der Zwischenablage einfügen** 
+Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt)
+**Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
+**Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.
 
 <img width="1251" height="835" alt="Screenshot-Tool_Funktionen" src="https://github.com/user-attachments/assets/84e4eae6-47b4-4115-8bb9-92fb62b270ed" />
 
@@ -63,16 +35,17 @@ python3 screenshot_tool.py              # sofort Aufnahme, danach Editor
 python3 screenshot_tool.py --install    # optional: Menüeintrag, Programm-Icon, .sset-Dateityp (nur ~/.local/share)
 python3 screenshot_tool.py --uninstall  # entfernt Menüeintrag, Icons, Dateityp wieder
 ```
-Vollständig entfernen: zusätzlich Skript und `~/.config/screenshot_tool/` löschen (Screenshots bleiben unberührt). Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
+**Vollständig entfernen:** zusätzlich zum Skript `~/.config/screenshot_tool/` löschen (Screenshots bleiben unberührt). 
 
 **Abhängigkeiten:** Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *Optional:* `xclip` (Zwischenablage bleibt nach Programmende erhalten; ohne xclip nur, solange das Tool läuft), `xdotool` (`--window`), `libnotify-bin` (Benachrichtigung). **Nur X11, kein Wayland.**
 
 ## Start-Optionen
+Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
 
-`(ohne)` Aufnahme + Editor · `--editor` leerer Editor · `DATEI` `.sset`/Bild öffnen · `--no-editor` sofort speichern + kopieren · `--delay S` · `--dir ORDNER` · `--no-clipboard`
 
 <img width="511" height="600" alt="Screenshot_2026-10-21_13-59-01" src="https://github.com/user-attachments/assets/9f680b9f-4b81-41b7-a995-215c691d66b7" />
 
+```bash
 screenshot_tool.py (ohne) 
   # Aufnahmewerkzeug und anschließende Bearbeitung im Editor 
 
@@ -99,7 +72,7 @@ screenshot_tool.py (ohne)
   
  --no-clipboard
   # Screenshot-Tool verzichtet auf die Nutzung der Zwischenablage, Bild wird nur im Editor bearbeitet und kann dort gespeichert werden. 
-
+```
 
 ## Bedienung
 
