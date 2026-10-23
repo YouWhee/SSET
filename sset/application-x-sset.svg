@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <title>Screenshot-Tool</title>
+  <!-- Hintergrund -->
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="#2161E0"/>
+  <!-- Auswahlrahmen -->
+  <rect x="11" y="13" width="38" height="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.95"
+        stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"/>
+  <!-- Fadenkreuz -->
+  <g stroke="#FF9E1A" stroke-width="2.4" stroke-linecap="round">
+    <line x1="28" y1="7" x2="28" y2="22"/>
+    <line x1="28" y1="34" x2="28" y2="49"/>
+    <line x1="6" y1="28" x2="21" y2="28"/>
+    <line x1="35" y1="28" x2="54" y2="28"/>
+  </g>
+  <!-- Lupe -->
+  <line x1="51.5" y1="51.5" x2="58" y2="58" stroke="#122B80" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="43" cy="43" r="12" fill="#EDF5FF" stroke="#122B80" stroke-width="3.2"/>
+  <g>
+    <rect x="36.7" y="36.7" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
+    <rect x="40.9" y="36.7" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
+    <rect x="45.1" y="36.7" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
+    <rect x="36.7" y="40.9" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
+    <rect x="40.9" y="40.9" width="4.2" height="4.2" fill="#FF9E1A"/>
+    <rect x="45.1" y="40.9" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
+    <rect x="36.7" y="45.1" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
+    <rect x="40.9" y="45.1" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.1"/>
+    <rect x="45.1" y="45.1" width="4.2" height="4.2" fill="#122B80" fill-opacity="0.28"/>
+  </g>
+</svg>
