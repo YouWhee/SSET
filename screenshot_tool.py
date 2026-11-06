@@ -88,9 +88,9 @@ gi.require_version("GdkPixbuf", "2.0")
 import cairo  # noqa: E402
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
-GRID = 15          # Anzahl Quellpixel pro Seite in der Lupe (ungerade)
-ZOOM = 12          # Vergrößerung pro Pixel in der Lupe
-CROSS_GAP = 5      # Lücke im Fadenkreuz um den Zeiger
+GRID = 15  # Anzahl Quellpixel pro Seite in der Lupe (ungerade)
+ZOOM = 12  # Vergrößerung pro Pixel in der Lupe
+CROSS_GAP = 5  # Lücke im Fadenkreuz um den Zeiger
 LOUPE_OFFSET = 26  # Abstand der Lupe zum Zeiger
 HIDE_DELAY_MS = 400  # Wartezeit, bis der Editor vor einer neuen Aufnahme verschwunden ist
 
@@ -98,6 +98,7 @@ HIDE_DELAY_MS = 400  # Wartezeit, bis der Editor vor einer neuen Aufnahme versch
 # --------------------------------------------------------------------------
 # Aufnahme, Speichern, Zwischenablage
 # --------------------------------------------------------------------------
+
 
 def capture_screen():
     """Gesamten virtuellen Bildschirm (alle Monitore) als Pixbuf aufnehmen."""
@@ -141,7 +142,8 @@ def copy_to_clipboard(path, pixbuf):
     if shutil.which("xclip"):
         subprocess.Popen(
             ["xclip", "-selection", "clipboard", "-t", "image/png", "-i", path],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
         return True
 
@@ -165,8 +167,10 @@ def save_and_finish(pixbuf, args):
     """Altes Verhalten (--no-editor): speichern + kopieren."""
     path = os.path.join(pictures_dir(args.dir), default_filename())
     pixbuf.savev(path, "png", [], [])
-    notify("Screenshot gespeichert",
-           "%s\n%d × %d Pixel" % (path, pixbuf.get_width(), pixbuf.get_height()))
+    notify(
+        "Screenshot gespeichert",
+        "%s\n%d × %d Pixel" % (path, pixbuf.get_width(), pixbuf.get_height()),
+    )
     print(path)
     if args.no_clipboard or copy_to_clipboard(path, pixbuf):
         Gtk.main_quit()
@@ -186,6 +190,7 @@ def crop(pixbuf, x, y, w, h, scale):
 # Overlay mit Fadenkreuz und Lupe
 # --------------------------------------------------------------------------
 
+
 class Overlay(Gtk.Window):
     def __init__(self, pixbuf, width, height, scale, on_done):
         super().__init__(type=Gtk.WindowType.POPUP)
@@ -199,7 +204,7 @@ class Overlay(Gtk.Window):
         self.nch = pixbuf.get_n_channels()
         self.zoom = ZOOM
 
-        self.start = None        # (x, y) erste Ecke
+        self.start = None  # (x, y) erste Ecke
         self.click_mode = False  # Klick-Klick-Modus aktiv
         self.done = False
 
@@ -246,8 +251,9 @@ class Overlay(Gtk.Window):
 
     def _try_grab(self):
         cursor = Gdk.Cursor.new_for_display(self.display, Gdk.CursorType.BLANK_CURSOR)
-        status = self.seat.grab(self.get_window(), Gdk.SeatCapabilities.ALL,
-                                False, cursor, None, None, None)
+        status = self.seat.grab(
+            self.get_window(), Gdk.SeatCapabilities.ALL, False, cursor, None, None, None
+        )
         if status == Gdk.GrabStatus.SUCCESS:
             self.queue_draw()
             return False
@@ -511,6 +517,7 @@ class Overlay(Gtk.Window):
 # Editor: Icons (mit cairo gezeichnet, unabhängig vom Icon-Theme)
 # --------------------------------------------------------------------------
 
+
 def _col(cr, c, a=1.0):
     cr.set_source_rgba(c[0], c[1], c[2], a)
 
@@ -587,7 +594,7 @@ def ic_redact(cr, c):
 
 
 def ic_blur(cr, c):
-    alpha = [[.95, .40, .75], [.45, .85, .30], [.80, .35, .95]]
+    alpha = [[0.95, 0.40, 0.75], [0.45, 0.85, 0.30], [0.80, 0.35, 0.95]]
     for j in range(3):
         for i in range(3):
             _col(cr, c, alpha[j][i])
@@ -609,7 +616,7 @@ def ic_crop(cr, c):
 
 def ic_crop_ok(cr, c):
     cr.save()
-    cr.scale(.8, .8)
+    cr.scale(0.8, 0.8)
     ic_crop(cr, c)
     cr.restore()
     _col(cr, (0.1, 0.62, 0.2))
@@ -718,6 +725,22 @@ def ic_paste(cr, c):
     cr.stroke()
 
 
+def ic_resize(cr, c):
+    """Bild skalieren: Rahmen mit Doppelpfeil in der Diagonale."""
+    _col(cr, c)
+    cr.set_line_width(1.9)
+    cr.rectangle(4, 4, 16, 16)
+    cr.stroke()
+    cr.move_to(9, 15)
+    cr.line_to(15, 9)
+    cr.stroke()
+    for (px, py), d in (((15, 9), 1), ((9, 15), -1)):
+        cr.move_to(px - d * 3.4, py)
+        cr.line_to(px, py)
+        cr.line_to(px, py + d * 3.4)
+        cr.stroke()
+
+
 def _floppy(cr, c):
     _col(cr, c)
     cr.set_line_width(1.9)
@@ -740,7 +763,7 @@ def ic_save(cr, c):
 
 def ic_saveas(cr, c):
     cr.save()
-    cr.scale(.88, .88)
+    cr.scale(0.88, 0.88)
     _floppy(cr, c)
     cr.restore()
     _col(cr, (0.95, 0.55, 0.1))
@@ -827,8 +850,11 @@ def ic_font(cr, c):
 
 
 def ic_palette(cr, c):
-    for x, y, col in ((8, 9, (0.9, 0.2, 0.2)), (16, 9, (0.2, 0.45, 0.95)),
-                      (12, 16, (0.2, 0.75, 0.3))):
+    for x, y, col in (
+        (8, 9, (0.9, 0.2, 0.2)),
+        (16, 9, (0.2, 0.45, 0.95)),
+        (12, 16, (0.2, 0.75, 0.3)),
+    ):
         _col(cr, col, 0.85)
         cr.new_sub_path()
         cr.arc(x, y, 4.8, 0, 2 * math.pi)
@@ -855,7 +881,7 @@ def ic_open(cr, c):
 
 def ic_sset(cr, c):
     cr.save()
-    cr.scale(.88, .88)
+    cr.scale(0.88, 0.88)
     _floppy(cr, c)
     cr.restore()
     blue = (0.2, 0.5, 0.95)
@@ -1023,19 +1049,46 @@ def app_icon_surface(size):
 
 
 def app_icon_pixbufs():
-    return [Gdk.pixbuf_get_from_surface(app_icon_surface(s), 0, 0, s, s)
-            for s in (16, 32, 48, 64, 128, 256)]
+    return [
+        Gdk.pixbuf_get_from_surface(app_icon_surface(s), 0, 0, s, s)
+        for s in (16, 32, 48, 64, 128, 256)
+    ]
 
 
 ICONS = {
-    "select": ic_select, "rect": ic_rect, "ellipse": ic_ellipse, "text": ic_text,
-    "highlight": ic_highlight, "redact": ic_redact, "blur": ic_blur, "crop": ic_crop,
-    "crop_ok": ic_crop_ok, "canvas": ic_canvas, "undo": ic_undo, "redo": ic_redo,
-    "delete": ic_delete, "copy": ic_copy, "save": ic_save, "saveas": ic_saveas,
-    "close": ic_close, "zoom_in": ic_zoom_in, "zoom_out": ic_zoom_out,
-    "fill": ic_fill, "linewidth": ic_linewidth, "font": ic_font, "palette": ic_palette,
-    "open": ic_open, "sset": ic_sset, "reset": ic_reset, "camera": ic_camera,
-    "paste": ic_paste, "line": ic_line, "arrow": ic_arrow, "number": ic_number, "textcolor": ic_textcolor,
+    "select": ic_select,
+    "rect": ic_rect,
+    "ellipse": ic_ellipse,
+    "text": ic_text,
+    "highlight": ic_highlight,
+    "redact": ic_redact,
+    "blur": ic_blur,
+    "crop": ic_crop,
+    "crop_ok": ic_crop_ok,
+    "canvas": ic_canvas,
+    "undo": ic_undo,
+    "redo": ic_redo,
+    "delete": ic_delete,
+    "copy": ic_copy,
+    "save": ic_save,
+    "saveas": ic_saveas,
+    "close": ic_close,
+    "zoom_in": ic_zoom_in,
+    "zoom_out": ic_zoom_out,
+    "fill": ic_fill,
+    "linewidth": ic_linewidth,
+    "font": ic_font,
+    "palette": ic_palette,
+    "open": ic_open,
+    "sset": ic_sset,
+    "reset": ic_reset,
+    "camera": ic_camera,
+    "paste": ic_paste,
+    "resize": ic_resize,
+    "line": ic_line,
+    "arrow": ic_arrow,
+    "number": ic_number,
+    "textcolor": ic_textcolor,
 }
 
 
@@ -1070,23 +1123,39 @@ def theme_foreground():
 _MEASURE_CR = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))
 
 # Griffe zum Skalieren: Name, Faktor x, Faktor y innerhalb der Bounding-Box
-HANDLES = [("nw", 0, 0), ("n", .5, 0), ("ne", 1, 0), ("e", 1, .5),
-           ("se", 1, 1), ("s", .5, 1), ("sw", 0, 1), ("w", 0, .5)]
-HANDLE_PX = 9      # Griffgröße in Bildschirmpixeln
-HIT_PX = 7         # Treffertoleranz in Bildschirmpixeln
-MAX_PASTE_PX = 20000      # größte Kantenlänge eines eingefügten Bildes
-FLAT_KINDS = ("highlight", "redact", "blur")   # flächige Objekte ohne Rahmen
+HANDLES = [
+    ("nw", 0, 0),
+    ("n", 0.5, 0),
+    ("ne", 1, 0),
+    ("e", 1, 0.5),
+    ("se", 1, 1),
+    ("s", 0.5, 1),
+    ("sw", 0, 1),
+    ("w", 0, 0.5),
+]
+HANDLE_PX = 9  # Griffgröße in Bildschirmpixeln
+HIT_PX = 7  # Treffertoleranz in Bildschirmpixeln
+MAX_PASTE_PX = 20000  # größte Kantenlänge eines eingefügten Bildes
+FLAT_KINDS = ("highlight", "redact", "blur")  # flächige Objekte ohne Rahmen
 
 
-TEXT_PAD = 5                      # Innenabstand von Text und Nummer zum Rahmen
-LINE_KINDS = ("line", "arrow")    # Objekte mit Start- und Endpunkt
+TEXT_PAD = 5  # Innenabstand von Text und Nummer zum Rahmen
+LINE_KINDS = ("line", "arrow")  # Objekte mit Start- und Endpunkt
 
 
 def default_styles():
     red = (0.90, 0.10, 0.10, 1.0)
-    base = dict(stroke=red, fill=(0.90, 0.10, 0.10, 0.35), filled=False,
-                width=3, font="Sans 18", tcolor=red,
-                bold=False, italic=False, underline=False)
+    base = dict(
+        stroke=red,
+        fill=(0.90, 0.10, 0.10, 0.35),
+        filled=False,
+        width=3,
+        font="Sans 18",
+        tcolor=red,
+        bold=False,
+        italic=False,
+        underline=False,
+    )
 
     def style(**kw):
         d = dict(base)
@@ -1099,11 +1168,17 @@ def default_styles():
         "line": style(),
         "arrow": style(width=4),
         "text": style(width=0, fill=(1.0, 0.95, 0.60, 0.90)),
-        "number": style(stroke=(1.0, 1.0, 1.0, 1.0), fill=(0.90, 0.10, 0.10, 1.0),
-                        filled=True, width=2, tcolor=(1.0, 1.0, 1.0, 1.0), font="Sans Bold 16"),
+        "number": style(
+            stroke=(1.0, 1.0, 1.0, 1.0),
+            fill=(0.90, 0.10, 0.10, 1.0),
+            filled=True,
+            width=2,
+            tcolor=(1.0, 1.0, 1.0, 1.0),
+            font="Sans Bold 16",
+        ),
         "highlight": style(stroke=(1.0, 0.93, 0.10, 1.0), filled=True, width=0),
         "redact": style(stroke=(0.0, 0.0, 0.0, 1.0), filled=True, width=0),
-        "blur": style(width=10),        # width = Blockgröße (Stärke) beim Verwischen
+        "blur": style(width=10),  # width = Blockgröße (Stärke) beim Verwischen
     }
 
 
@@ -1117,7 +1192,9 @@ class Item:
     """
 
     def __init__(self, kind, x0, y0, x1, y1, style, text=""):
-        self.kind = kind    # rect | ellipse | line | arrow | text | number | highlight | redact | blur
+        self.kind = (
+            kind  # rect | ellipse | line | arrow | text | number | highlight | redact | blur
+        )
         self.x0, self.y0, self.x1, self.y1 = x0, y0, x1, y1
         self.stroke = tuple(style["stroke"])
         self.fill = tuple(style["fill"])
@@ -1129,8 +1206,8 @@ class Item:
         self.italic = bool(style.get("italic", False))
         self.underline = bool(style.get("underline", False))
         self.text = text
-        self.png = None     # nur 'image': eingefügtes Bild als PNG-Bytes (für .sset)
-        self.img = None     # nur 'image': Bildfläche zum Zeichnen
+        self.png = None  # nur 'image': eingefügtes Bild als PNG-Bytes (für .sset)
+        self.img = None  # nur 'image': Bildfläche zum Zeichnen
 
     def __deepcopy__(self, memo):
         # alle Attribute sind unveränderlich (Tupel, str, bytes, Bildfläche) -> flach kopieren
@@ -1164,8 +1241,25 @@ class Item:
         if self.kind == "number":
             r = self.radius()
             return self.x0 - r, self.y0 - r, self.x0 + r, self.y0 + r
-        return (min(self.x0, self.x1), min(self.y0, self.y1),
-                max(self.x0, self.x1), max(self.y0, self.y1))
+        return (
+            min(self.x0, self.x1),
+            min(self.y0, self.y1),
+            max(self.x0, self.x1),
+            max(self.y0, self.y1),
+        )
+
+    def scale(self, fx, fy):
+        """Objekt mit dem Bild skalieren (Lage, Linienbreite, Schriftgröße)."""
+        self.x0, self.x1 = self.x0 * fx, self.x1 * fx
+        self.y0, self.y1 = self.y0 * fy, self.y1 * fy
+        f = (fx + fy) / 2.0
+        if self.width > 0:
+            self.width = max(1, min(50, int(round(self.width * f))))
+        if self.kind in ("text", "number"):
+            fd = Pango.FontDescription.from_string(self.font)
+            size = int(round(fd.get_size() * f))
+            fd.set_size(max(Pango.SCALE, min(size, 400 * Pango.SCALE)))
+            self.font = fd.to_string()
 
     def move(self, dx, dy):
         self.x0 += dx
@@ -1237,7 +1331,7 @@ def draw_item(cr, it):
             cr.restore()
         return
     if it.kind == "blur":
-        return    # wird in compose() anhand des Bildes darunter berechnet
+        return  # wird in compose() anhand des Bildes darunter berechnet
     cr.save()
     if it.kind in LINE_KINDS:
         draw_line(cr, it)
@@ -1246,7 +1340,7 @@ def draw_item(cr, it):
 
     if it.kind == "text":
         l, t, r, b = it.box()
-        if it.filled or it.width > 0:                 # Rahmen und/oder Füllung
+        if it.filled or it.width > 0:  # Rahmen und/oder Füllung
             off = 0.5 if it.width % 2 == 1 else 0.0
             cr.rectangle(l + off, t + off, r - l, b - t)
             paint_path(cr, it)
@@ -1289,7 +1383,7 @@ def draw_item(cr, it):
         return
 
     if it.kind == "rect":
-        off = 0.5 if it.width % 2 == 1 else 0.0   # scharfe Kanten bei ungerader Breite
+        off = 0.5 if it.width % 2 == 1 else 0.0  # scharfe Kanten bei ungerader Breite
         cr.rectangle(l + off, t + off, w, h)
     else:
         if w < 1 or h < 1:
@@ -1300,7 +1394,7 @@ def draw_item(cr, it):
         cr.scale(w / 2.0, h / 2.0)
         cr.new_sub_path()
         cr.arc(0, 0, 1, 0, 2 * math.pi)
-        cr.restore()                              # Pfad bleibt, Linienbreite ungestreckt
+        cr.restore()  # Pfad bleibt, Linienbreite ungestreckt
     paint_path(cr, it)
     cr.restore()
 
@@ -1319,7 +1413,7 @@ def apply_blur(surf, cr, it):
         return
     blk = max(2, int(it.width))
     sw, sh = max(1, int(math.ceil(w / float(blk)))), max(1, int(math.ceil(h / float(blk))))
-    small = pb.scale_simple(sw, sh, GdkPixbuf.InterpType.BILINEAR)   # Mittelwert je Block
+    small = pb.scale_simple(sw, sh, GdkPixbuf.InterpType.BILINEAR)  # Mittelwert je Block
     big = small.scale_simple(sw * blk, sh * blk, GdkPixbuf.InterpType.NEAREST)
     cr.save()
     cr.rectangle(x0, y0, w, h)
@@ -1347,8 +1441,7 @@ def compose(base, iw, ih, items):
 def near_rect_outline(l, t, r, b, x, y, tol):
     if x < l - tol or x > r + tol or y < t - tol or y > b + tol:
         return False
-    return (abs(x - l) <= tol or abs(x - r) <= tol
-            or abs(y - t) <= tol or abs(y - b) <= tol)
+    return abs(x - l) <= tol or abs(x - r) <= tol or abs(y - t) <= tol or abs(y - b) <= tol
 
 
 def dist_point_segment(px, py, x0, y0, x1, y1):
@@ -1440,13 +1533,29 @@ def resize_box(box, flags, x, y):
     return min(l, r), min(t, b), max(l, r), max(t, b)
 
 
+MAX_RESIZE_SIDE = 30000
+MAX_RESIZE_PIXELS = 100000000
+
+
+def size_for_width(ow, oh, w):
+    """Neue (Breite, Höhe) bei fester Breite; Seitenverhältnis bleibt erhalten."""
+    w = max(1, min(int(w), MAX_RESIZE_SIDE))
+    return w, max(1, min(MAX_RESIZE_SIDE, int(round(w * oh / float(ow)))))
+
+
+def size_for_height(ow, oh, h):
+    """Neue (Breite, Höhe) bei fester Höhe; Seitenverhältnis bleibt erhalten."""
+    h = max(1, min(int(h), MAX_RESIZE_SIDE))
+    return max(1, min(MAX_RESIZE_SIDE, int(round(h * ow / float(oh))))), h
+
+
 def resize_box_ratio(box, flags, x, y):
     """Wie resize_box, aber Eckgriffe behalten das Seitenverhältnis (Bilder)."""
     l, t, r, b = box
     w0, h0 = max(r - l, 1e-6), max(b - t, 1e-6)
     if len(flags) != 2:
         return resize_box(box, flags, x, y)
-    ax = r if "w" in flags else l          # gegenüberliegende, feste Ecke
+    ax = r if "w" in flags else l  # gegenüberliegende, feste Ecke
     ay = b if "n" in flags else t
     sx = abs(x - ax) / w0
     sy = abs(y - ay) / h0
@@ -1493,7 +1602,8 @@ def draw_box_frame(cr, box, zoom, handles=True):
 # --------------------------------------------------------------------------
 
 CONFIG_DIR = os.path.join(
-    os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "screenshot_tool")
+    os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "screenshot_tool"
+)
 CONFIG_FILE = os.path.join(CONFIG_DIR, "settings.json")
 
 
@@ -1521,7 +1631,7 @@ def merge_styles(saved):
         st["stroke"] = valid_rgba(s.get("stroke"), st["stroke"])
         st["fill"] = valid_rgba(s.get("fill"), st["fill"])
         tc_default = st["tcolor"]
-        if kind == "text" and "tcolor" not in s:     # ältere Version: Textfarbe war 'stroke'
+        if kind == "text" and "tcolor" not in s:  # ältere Version: Textfarbe war 'stroke'
             tc_default = valid_rgba(s.get("stroke"), tc_default)
         st["tcolor"] = valid_rgba(s.get("tcolor"), tc_default)
         for flag in ("bold", "italic", "underline"):
@@ -1579,11 +1689,21 @@ def reset_settings_file():
 #                   Textmarker, Schwärzen, Verwischen) mit allen Eigenschaften
 # --------------------------------------------------------------------------
 
-SSET_VERSION = 3          # 2: Linie, Pfeil, Nummer, Textformat/Rahmen; 3: eingefügte Bilder (images/N.png)
+SSET_VERSION = 3  # 2: Linie, Pfeil, Nummer, Textformat/Rahmen; 3: eingefügte Bilder (images/N.png)
 SSET_MAX_IMAGE = 400 * 1024 * 1024
 SSET_MAX_JSON = 20 * 1024 * 1024
-ITEM_KINDS = ("rect", "ellipse", "line", "arrow", "text", "number", "highlight", "redact", "blur",
-              "image")
+ITEM_KINDS = (
+    "rect",
+    "ellipse",
+    "line",
+    "arrow",
+    "text",
+    "number",
+    "highlight",
+    "redact",
+    "blur",
+    "image",
+)
 SSET_MAX_IMAGES = 200
 _IMG_NAME = re.compile(r"^images/[0-9]{1,6}\.png$")
 
@@ -1641,10 +1761,23 @@ def _num(v, lo=-1e7, hi=1e7):
 
 
 def item_to_dict(it):
-    return dict(kind=it.kind, x0=it.x0, y0=it.y0, x1=it.x1, y1=it.y1,
-                stroke=list(it.stroke), fill=list(it.fill), tcolor=list(it.tcolor),
-                filled=it.filled, width=it.width, font=it.font,
-                bold=it.bold, italic=it.italic, underline=it.underline, text=it.text)
+    return dict(
+        kind=it.kind,
+        x0=it.x0,
+        y0=it.y0,
+        x1=it.x1,
+        y1=it.y1,
+        stroke=list(it.stroke),
+        fill=list(it.fill),
+        tcolor=list(it.tcolor),
+        filled=it.filled,
+        width=it.width,
+        font=it.font,
+        bold=it.bold,
+        italic=it.italic,
+        underline=it.underline,
+        text=it.text,
+    )
 
 
 def item_from_dict(d):
@@ -1652,25 +1785,40 @@ def item_from_dict(d):
         raise ValueError("Ungültiges Objekt in der Datei.")
     try:
         stroke = valid_rgba(d.get("stroke"), (0.9, 0.1, 0.1, 1.0))
-        style = dict(stroke=stroke,
-                     fill=valid_rgba(d.get("fill"), (0.9, 0.1, 0.1, 0.35)),
-                     tcolor=valid_rgba(d.get("tcolor"), stroke),   # Format 1: Textfarbe = stroke
-                     filled=bool(d.get("filled", False)),
-                     width=int(_num(d.get("width", 3), 0, 200)),
-                     font=(str(d.get("font") or "Sans 18"))[:200],
-                     bold=bool(d.get("bold", False)),
-                     italic=bool(d.get("italic", False)),
-                     underline=bool(d.get("underline", False)))
-        return Item(d["kind"], _num(d["x0"]), _num(d["y0"]), _num(d["x1"]), _num(d["y1"]),
-                    style, text=str(d.get("text", ""))[:100000])
+        style = dict(
+            stroke=stroke,
+            fill=valid_rgba(d.get("fill"), (0.9, 0.1, 0.1, 0.35)),
+            tcolor=valid_rgba(d.get("tcolor"), stroke),  # Format 1: Textfarbe = stroke
+            filled=bool(d.get("filled", False)),
+            width=int(_num(d.get("width", 3), 0, 200)),
+            font=(str(d.get("font") or "Sans 18"))[:200],
+            bold=bool(d.get("bold", False)),
+            italic=bool(d.get("italic", False)),
+            underline=bool(d.get("underline", False)),
+        )
+        return Item(
+            d["kind"],
+            _num(d["x0"]),
+            _num(d["y0"]),
+            _num(d["x1"]),
+            _num(d["y1"]),
+            style,
+            text=str(d.get("text", ""))[:100000],
+        )
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError("Ungültiges Objekt in der Datei: %s" % exc)
 
 
 def write_sset(path, preview_png, base_png, items, iw, ih):
-    manifest = dict(format="sset", version=SSET_VERSION, app="ScreenShotEditorTool",
-                    width=iw, height=ih, items=len(items),
-                    created=datetime.datetime.now().isoformat(timespec="seconds"))
+    manifest = dict(
+        format="sset",
+        version=SSET_VERSION,
+        app="ScreenShotEditorTool",
+        width=iw,
+        height=ih,
+        items=len(items),
+        created=datetime.datetime.now().isoformat(timespec="seconds"),
+    )
     tmp = path + ".tmp"
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
@@ -1711,8 +1859,9 @@ def read_sset(path):
                 raise ValueError("Keine gültige .sset-Datei.")
             ver = manifest.get("version")
             if not isinstance(ver, int) or ver > SSET_VERSION:
-                raise ValueError("Die Datei stammt aus einer neueren Programmversion "
-                                 "(Format %s)." % ver)
+                raise ValueError(
+                    "Die Datei stammt aus einer neueren Programmversion (Format %s)." % ver
+                )
             pixbuf = pixbuf_from_bytes(get("base.png", SSET_MAX_IMAGE))
             raw = json.loads(get("items.json", SSET_MAX_JSON).decode("utf-8"))
             if not isinstance(raw, list):
@@ -1724,8 +1873,12 @@ def read_sset(path):
                     continue
                 name = d.get("image")
                 nimg += 1
-                if nimg > SSET_MAX_IMAGES or not isinstance(name, str) \
-                        or not _IMG_NAME.match(name) or name not in names:
+                if (
+                    nimg > SSET_MAX_IMAGES
+                    or not isinstance(name, str)
+                    or not _IMG_NAME.match(name)
+                    or name not in names
+                ):
                     raise ValueError("Eingefügtes Bild fehlt oder ist ungültig.")
                 set_item_image(it, get(name, SSET_MAX_IMAGE))
     except zipfile.BadZipFile:
@@ -1749,6 +1902,7 @@ def load_any(path):
 # Editor-Fenster
 # --------------------------------------------------------------------------
 
+
 class Editor(Gtk.Window):
     # (Name, Icon, Tooltip)
     TOOLS = [
@@ -1764,19 +1918,28 @@ class Editor(Gtk.Window):
         ("blur", "blur", "Verwischen: Bereich verpixeln, Schrift unleserlich machen (B)"),
         ("crop", "crop", "Zuschneiden: Bereich aufziehen, Enter übernimmt (C)"),
     ]
-    TOOL_KEYS = {Gdk.KEY_v: "select", Gdk.KEY_r: "rect", Gdk.KEY_e: "ellipse",
-                 Gdk.KEY_t: "text", Gdk.KEY_h: "highlight", Gdk.KEY_s: "redact",
-                 Gdk.KEY_b: "blur", Gdk.KEY_c: "crop", Gdk.KEY_l: "line",
-                 Gdk.KEY_a: "arrow", Gdk.KEY_n: "number"}
+    TOOL_KEYS = {
+        Gdk.KEY_v: "select",
+        Gdk.KEY_r: "rect",
+        Gdk.KEY_e: "ellipse",
+        Gdk.KEY_t: "text",
+        Gdk.KEY_h: "highlight",
+        Gdk.KEY_s: "redact",
+        Gdk.KEY_b: "blur",
+        Gdk.KEY_c: "crop",
+        Gdk.KEY_l: "line",
+        Gdk.KEY_a: "arrow",
+        Gdk.KEY_n: "number",
+    }
 
     def __init__(self, pixbuf=None, scale=1.0, args=None, items=None, path=None):
         super().__init__(title="Screenshot-Editor")
         try:
-            self.set_wmclass("screenshot-tool", "ScreenshotTool")   # Zuordnung in der Taskleiste
+            self.set_wmclass("screenshot-tool", "ScreenshotTool")  # Zuordnung in der Taskleiste
         except Exception:
             pass
         self.args = args
-        self.empty = pixbuf is None            # Editor ohne Bild (Leerstart)
+        self.empty = pixbuf is None  # Editor ohne Bild (Leerstart)
         if self.empty:
             self.surface = cairo.ImageSurface(cairo.FORMAT_RGB24, 800, 500)
             self.iw, self.ih = 800, 500
@@ -1790,13 +1953,13 @@ class Editor(Gtk.Window):
         self.redo_stack = []
         self.selected = None
         self.drag = None
-        self.crop = None                      # [l, t, r, b] des geplanten Zuschnitts
+        self.crop = None  # [l, t, r, b] des geplanten Zuschnitts
         self._updating = False
         self._comp = None
-        self.next_number = 1                  # Nummerierung beginnt immer bei 1
+        self.next_number = 1  # Nummerierung beginnt immer bei 1
         self.gtk_clip_used = False
-        self.dirty = False                    # ungespeicherte Änderungen?
-        self.doc_path = path                  # geöffnete .sset-Datei
+        self.dirty = False  # ungespeicherte Änderungen?
+        self.doc_path = path  # geöffnete .sset-Datei
 
         # zuletzt verwendete Einstellungen laden
         cfg = load_settings()
@@ -1824,8 +1987,10 @@ class Editor(Gtk.Window):
         self._update_title()
         self._update_empty_state()
         if self.empty:
-            self.say("Noch kein Bild: Kamera-Symbol = neuer Screenshot, "
-                     "Ordner-Symbol = .sset-Datei oder Bild öffnen.")
+            self.say(
+                "Noch kein Bild: Kamera-Symbol = neuer Screenshot, "
+                "Ordner-Symbol = .sset-Datei oder Bild öffnen."
+            )
 
     # -- Aufbau -----------------------------------------------------------
 
@@ -1852,22 +2017,67 @@ class Editor(Gtk.Window):
         self.add(root)
 
         # Zeile 1: Werkzeuge und Aktionen
-        bar1 = Gtk.Box(spacing=4)
+        bar1 = Gtk.Box(spacing=2)
         bar1.set_margin_start(8)
         bar1.set_margin_end(8)
         bar1.set_margin_top(6)
         bar1.set_margin_bottom(3)
         root.pack_start(bar1, False, False, 0)
 
+        def sep():
+            return Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+
+        target = [bar1]  # Zeile, in die add() gerade packt
+
+        def add(*widgets):
+            for w in widgets:
+                target[0].pack_start(w, False, False, 0)
+
+        # Zeile 1: Kamera | Öffnen | Speichern (3x) | Kopieren, Einfügen | Zurück, Vor | Schließen
+        # Zeile 2: Werkzeuge (Crop, Resize, Leinwand) | Löschen | Zoom
         self.btn_shot = self._icon_button(
-            "camera", "Neuer Screenshot: Editor verschwindet, Bereich mit Fadenkreuz und "
-            "Lupe wählen (Strg+N)", self.new_screenshot)
-        bar1.pack_start(self.btn_shot, False, False, 0)
+            "camera",
+            "Neuer Screenshot: Editor verschwindet, Bereich mit Fadenkreuz und "
+            "Lupe wählen (Strg+N)",
+            self.new_screenshot,
+        )
+        self.btn_open = self._icon_button(
+            "open", ".sset-Datei oder Bild öffnen (Strg+O)", self.open_file
+        )
+        self.btn_save = self._icon_button(
+            "save", "Schnellspeichern in Bilder/Screenshots (Strg+S)", self.quick_save
+        )
+        self.btn_saveas = self._icon_button(
+            "saveas", "Speichern unter … (Strg+Umschalt+S)", self.save_as
+        )
+        self.btn_sset = self._icon_button(
+            "sset",
+            "Bearbeitbar speichern als .sset: PNG + alle Bearbeitungen (Strg+E)",
+            self.save_editable,
+        )
+        self.btn_copy = self._icon_button(
+            "copy", "In die Zwischenablage kopieren (Strg+C)", self.copy_clipboard
+        )
         self.btn_paste = self._icon_button(
-            "paste", "Bild aus der Zwischenablage einfügen (Strg+V), danach verschiebbar "
-            "und skalierbar", self.paste_image)
-        bar1.pack_start(self.btn_paste, False, False, 0)
-        bar1.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 6)
+            "paste",
+            "Bild aus der Zwischenablage einfügen (Strg+V), danach verschiebbar und skalierbar",
+            self.paste_image,
+        )
+        self.btn_undo = self._icon_button("undo", "Rückgängig (Strg+Z)", self.undo)
+        self.btn_redo = self._icon_button("redo", "Wiederholen (Strg+Y)", self.redo)
+        add(self.btn_shot, sep(), self.btn_open, sep())
+        add(self.btn_save, self.btn_saveas, self.btn_sset, sep())
+        add(self.btn_copy, self.btn_paste, sep(), self.btn_undo, self.btn_redo)
+        self.btn_close = self._icon_button("close", "Editor schließen (Strg+Q)", self.close_editor)
+        bar1.pack_end(self.btn_close, False, False, 0)  # ganz rechts am Ende von Zeile 1
+
+        # Zeile 2: Werkzeuge, Löschen/Schließen, Zoom
+        bar_tools = Gtk.Box(spacing=2)
+        bar_tools.set_margin_start(8)
+        bar_tools.set_margin_end(8)
+        bar_tools.set_margin_bottom(3)
+        root.pack_start(bar_tools, False, False, 0)
+        target[0] = bar_tools
 
         self.tool_buttons = {}
         group = None
@@ -1881,47 +2091,38 @@ class Editor(Gtk.Window):
             btn.set_focus_on_click(False)
             btn.connect("toggled", self._on_tool_toggled, name)
             self.tool_buttons[name] = btn
-            bar1.pack_start(btn, False, False, 0)
+            add(btn)
+            if name == "crop":  # direkt nach dem Crop-Werkzeug
+                self.btn_crop_ok = self._icon_button(
+                    "crop_ok", "Zuschnitt übernehmen (Enter)", self.apply_crop
+                )
+                self.btn_resize = self._icon_button(
+                    "resize",
+                    "Bild skalieren (Strg+R): Breite oder Höhe wählen, Seitenverhältnis bleibt",
+                    self.resize_image,
+                )
+                self.btn_canvas = self._icon_button(
+                    "canvas", "Leinwand erweitern (Füllfarbe wählbar)", self.expand_canvas
+                )
+                add(self.btn_crop_ok, self.btn_resize, self.btn_canvas)
 
-        bar1.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 6)
-        self.btn_crop_ok = self._icon_button("crop_ok", "Zuschnitt übernehmen (Enter)", self.apply_crop)
-        self.btn_canvas = self._icon_button("canvas", "Leinwand erweitern (Füllfarbe wählbar)",
-                                            self.expand_canvas)
-        bar1.pack_start(self.btn_crop_ok, False, False, 0)
-        bar1.pack_start(self.btn_canvas, False, False, 0)
+        self.btn_delete = self._icon_button(
+            "delete", "Ausgewähltes Objekt löschen (Entf)", self.delete_selected
+        )
+        self.btn_zoom_in = self._icon_button(
+            "zoom_in", "Vergrößern (Strg+Mausrad)", lambda *a: self.set_zoom(self.zoom * 1.25)
+        )
+        self.btn_zoom_reset = Gtk.Button(label="100%")
+        self.btn_zoom_reset.set_tooltip_text("Zoom auf 100 % zurücksetzen (Strg+0)")
+        self.btn_zoom_reset.set_focus_on_click(False)
+        self.btn_zoom_reset.connect("clicked", lambda *a: self.set_zoom(1.0))
+        self.btn_zoom_out = self._icon_button(
+            "zoom_out", "Verkleinern", lambda *a: self.set_zoom(self.zoom / 1.25)
+        )
+        add(sep(), self.btn_delete, sep())
+        add(self.btn_zoom_in, self.btn_zoom_reset, self.btn_zoom_out)
 
-        bar1.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 6)
-        self.btn_undo = self._icon_button("undo", "Rückgängig (Strg+Z)", self.undo)
-        self.btn_redo = self._icon_button("redo", "Wiederholen (Strg+Y)", self.redo)
-        self.btn_delete = self._icon_button("delete", "Ausgewähltes Objekt löschen (Entf)",
-                                            self.delete_selected)
-        for b in (self.btn_undo, self.btn_redo, self.btn_delete):
-            bar1.pack_start(b, False, False, 0)
-
-        # Rechts: Kopieren / Speichern / Schließen
-        self.btn_close = self._icon_button("close", "Editor schließen (Strg+Q)", self.close_editor)
-        self.btn_saveas = self._icon_button("saveas", "Speichern unter … (Strg+Umschalt+S)",
-                                            self.save_as)
-        self.btn_save = self._icon_button("save", "Schnellspeichern in Bilder/Screenshots (Strg+S)",
-                                          self.quick_save)
-        self.btn_copy = self._icon_button("copy", "In die Zwischenablage kopieren (Strg+C)",
-                                          self.copy_clipboard)
-        self.btn_sset = self._icon_button(
-            "sset", "Bearbeitbar speichern als .sset: PNG + alle Bearbeitungen (Strg+E)",
-            self.save_editable)
-        self.btn_open = self._icon_button(
-            "open", ".sset-Datei oder Bild öffnen (Strg+O)", self.open_file)
-        # Rechts, von rechts nach links gepackt. Sichtbare Reihenfolge:
-        # Öffnen | Speichern | Speichern unter | Bearbeitbar speichern || Kopieren || Schließen
-        sep = lambda: Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
-        bar1.pack_end(self.btn_close, False, False, 0)
-        bar1.pack_end(sep(), False, False, 6)
-        bar1.pack_end(self.btn_copy, False, False, 0)
-        bar1.pack_end(sep(), False, False, 6)
-        for b in (self.btn_sset, self.btn_saveas, self.btn_save, self.btn_open):
-            bar1.pack_end(b, False, False, 0)
-
-        # Zeile 2: Eigenschaften
+        # Zeile 3: Eigenschaften
         bar2 = Gtk.Box(spacing=6)
         bar2.set_margin_start(8)
         bar2.set_margin_end(8)
@@ -1931,7 +2132,9 @@ class Editor(Gtk.Window):
         pal = self._icon("palette", 20)
         pal.set_tooltip_text("Farbe")
         bar2.pack_start(pal, False, False, 0)
-        self.w_color = self._color_button("Linien-/Rahmenfarbe (bei Textmarker und Schwärzen: deren Farbe)")
+        self.w_color = self._color_button(
+            "Linien-/Rahmenfarbe (bei Textmarker und Schwärzen: deren Farbe)"
+        )
         bar2.pack_start(self.w_color, False, False, 0)
 
         self._ic_linewidth = make_icon("linewidth", self.fg, 20, self.sf)
@@ -1977,32 +2180,26 @@ class Editor(Gtk.Window):
         self.w_number = Gtk.SpinButton.new_with_range(0, 9999, 1)
         self.w_number.set_value(1)
         self.w_number.set_tooltip_text(
-            "Nächste Zahl (Startzahl frei wählbar, steigt mit jedem Klick um 1)")
+            "Nächste Zahl (Startzahl frei wählbar, steigt mit jedem Klick um 1)"
+        )
         self.w_number.connect("value-changed", self._on_number_changed)
         bar2.pack_start(self.w_number, False, False, 0)
 
-        # Zoom rechts
-        self.btn_zoom_in = self._icon_button("zoom_in", "Vergrößern (Strg+Mausrad)",
-                                             lambda *a: self.set_zoom(self.zoom * 1.25))
-        self.btn_zoom_reset = Gtk.Button(label="100%")
-        self.btn_zoom_reset.set_tooltip_text("Zoom auf 100 % zurücksetzen (Strg+0)")
-        self.btn_zoom_reset.set_focus_on_click(False)
-        self.btn_zoom_reset.connect("clicked", lambda *a: self.set_zoom(1.0))
-        self.btn_zoom_out = self._icon_button("zoom_out", "Verkleinern",
-                                              lambda *a: self.set_zoom(self.zoom / 1.25))
-        for b in (self.btn_zoom_in, self.btn_zoom_reset, self.btn_zoom_out):
-            bar2.pack_end(b, False, False, 0)
         self.btn_reset = self._icon_button(
-            "reset", "Gespeicherte Einstellungen auf Standard zurücksetzen", self.reset_settings)
-        bar2.pack_end(self.btn_reset, False, False, 12)
+            "reset", "Gespeicherte Einstellungen auf Standard zurücksetzen", self.reset_settings
+        )
+        bar2.pack_end(self.btn_reset, False, False, 0)  # bündig mit „Schließen“ (Zeile 1)
 
         # Zeichenfläche
         self.canvas = Gtk.DrawingArea()
         self.canvas.set_can_focus(True)
         self.canvas.add_events(
-            Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
-            | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.SCROLL_MASK
-            | Gdk.EventMask.SMOOTH_SCROLL_MASK)
+            Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.BUTTON_RELEASE_MASK
+            | Gdk.EventMask.POINTER_MOTION_MASK
+            | Gdk.EventMask.SCROLL_MASK
+            | Gdk.EventMask.SMOOTH_SCROLL_MASK
+        )
         self.canvas.connect("draw", self.on_draw)
         self.canvas.connect("button-press-event", self.on_press)
         self.canvas.connect("button-release-event", self.on_release)
@@ -2026,7 +2223,9 @@ class Editor(Gtk.Window):
         status.pack_end(self.pos_label, False, False, 0)
         root.pack_end(status, False, False, 0)
         self.pos_label.set_text("%d × %d px" % (self.iw, self.ih))
-        self.msg_label.set_text("Werkzeug wählen und im Bild ziehen. Mauszeiger über Symbole = Hilfe.")
+        self.msg_label.set_text(
+            "Werkzeug wählen und im Bild ziehen. Mauszeiger über Symbole = Hilfe."
+        )
 
         # erst jetzt, wenn alle Widgets existieren (löst _on_tool_toggled aus)
         self.tool_buttons[self.tool].set_active(True)
@@ -2040,7 +2239,7 @@ class Editor(Gtk.Window):
         except Exception:
             mw, mh = 1280, 800
         w = int(min(max(self.iw * self.zoom + 20, 980), mw * 0.92))
-        h = int(min(max(self.ih * self.zoom + 140, 420), mh * 0.92))
+        h = int(min(max(self.ih * self.zoom + 180, 420), mh * 0.92))
         self.set_default_size(w, h)
 
     # -- Zustand: Werkzeug, Eigenschaften ----------------------------------
@@ -2085,8 +2284,11 @@ class Editor(Gtk.Window):
         self._updating = True
         try:
             if kind:
-                src = self.selected if self.selected is not None \
+                src = (
+                    self.selected
+                    if self.selected is not None
                     else SimpleNamespace(**self.styles[kind])
+                )
                 self.w_color.set_rgba(Gdk.RGBA(*src.stroke))
                 self.w_fill.set_rgba(Gdk.RGBA(*src.fill))
                 self.w_tcolor.set_rgba(Gdk.RGBA(*src.tcolor))
@@ -2110,8 +2312,11 @@ class Editor(Gtk.Window):
                 w.set_sensitive(kind == "text")
             self.w_number.set_sensitive(self.tool == "number" and not self.empty)
             self.img_width.set_from_surface(self._ic_strength if blur else self._ic_linewidth)
-            tip = ("Stärke (Blockgröße in Pixeln)" if blur
-                   else "Linien-/Rahmenbreite in Pixeln (0 = kein Rahmen)")
+            tip = (
+                "Stärke (Blockgröße in Pixeln)"
+                if blur
+                else "Linien-/Rahmenbreite in Pixeln (0 = kein Rahmen)"
+            )
             self.w_width.set_tooltip_text(tip)
             self.img_width.set_tooltip_text(tip)
             self.btn_delete.set_sensitive(self.selected is not None)
@@ -2125,17 +2330,19 @@ class Editor(Gtk.Window):
         if kind is None:
             return
         c, f, tc = self.w_color.get_rgba(), self.w_fill.get_rgba(), self.w_tcolor.get_rgba()
-        vals = dict(stroke=(c.red, c.green, c.blue, c.alpha),
-                    fill=(f.red, f.green, f.blue, f.alpha),
-                    tcolor=(tc.red, tc.green, tc.blue, tc.alpha),
-                    filled=self.w_filled.get_active(),
-                    width=int(self.w_width.get_value()),
-                    font=self.w_font.get_font(),
-                    bold=self.w_bold.get_active(),
-                    italic=self.w_italic.get_active(),
-                    underline=self.w_underline.get_active())
+        vals = dict(
+            stroke=(c.red, c.green, c.blue, c.alpha),
+            fill=(f.red, f.green, f.blue, f.alpha),
+            tcolor=(tc.red, tc.green, tc.blue, tc.alpha),
+            filled=self.w_filled.get_active(),
+            width=int(self.w_width.get_value()),
+            font=self.w_font.get_font(),
+            bold=self.w_bold.get_active(),
+            italic=self.w_italic.get_active(),
+            underline=self.w_underline.get_active(),
+        )
         if kind == "blur":
-            vals = dict(width=vals["width"])        # nur die Stärke betrifft Verwischen
+            vals = dict(width=vals["width"])  # nur die Stärke betrifft Verwischen
         self.styles[kind].update(vals)
         self.persist_settings()
         if self.selected is not None:
@@ -2189,8 +2396,7 @@ class Editor(Gtk.Window):
 
     def snapshot(self):
         # die Bildfläche wird nie verändert, nur ersetzt -> keine Kopie nötig
-        return dict(items=copy.deepcopy(self.items), surface=self.surface,
-                    iw=self.iw, ih=self.ih)
+        return dict(items=copy.deepcopy(self.items), surface=self.surface, iw=self.iw, ih=self.ih)
 
     def restore(self, snap):
         self.items = snap["items"]
@@ -2254,7 +2460,7 @@ class Editor(Gtk.Window):
         cr.paint()
         self.surface = new
         self.iw, self.ih = w, h
-        for it in self.items:       # Objekte bleiben editierbar, nur verschoben
+        for it in self.items:  # Objekte bleiben editierbar, nur verschoben
             it.move(-l, -t)
         self.crop = None
         self.selected = None
@@ -2275,8 +2481,9 @@ class Editor(Gtk.Window):
         grid = Gtk.Grid(column_spacing=10, row_spacing=8)
         grid.set_border_width(12)
         spins = {}
-        for row, (key, label) in enumerate((("l", "Links:"), ("t", "Oben:"),
-                                            ("r", "Rechts:"), ("b", "Unten:"))):
+        for row, (key, label) in enumerate(
+            (("l", "Links:"), ("t", "Oben:"), ("r", "Rechts:"), ("b", "Unten:"))
+        ):
             sp = Gtk.SpinButton.new_with_range(0, 10000, 1)
             sp.set_activates_default(True)
             grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
@@ -2296,8 +2503,9 @@ class Editor(Gtk.Window):
 
         def update(*_a):
             v = vals()
-            info.set_text("Neue Größe: %d × %d px"
-                          % (self.iw + v["l"] + v["r"], self.ih + v["t"] + v["b"]))
+            info.set_text(
+                "Neue Größe: %d × %d px" % (self.iw + v["l"] + v["r"], self.ih + v["t"] + v["b"])
+            )
 
         for s in spins.values():
             s.connect("value-changed", update)
@@ -2335,6 +2543,97 @@ class Editor(Gtk.Window):
         self.set_zoom(self.zoom)
         self.pos_label.set_text("%d × %d px" % (self.iw, self.ih))
         self.say("Leinwand erweitert auf %d × %d px." % (nw, nh))
+        self.touch()
+
+    def resize_image(self, *_a):
+        """Bild samt Objekten neu skalieren (größer oder kleiner, Seitenverhältnis bleibt)."""
+        if self._need_image():
+            return
+        ow, oh = self.iw, self.ih
+        dlg = Gtk.Dialog(title="Bild skalieren", transient_for=self, modal=True)
+        dlg.add_button("Abbrechen", Gtk.ResponseType.CANCEL)
+        dlg.add_button("OK", Gtk.ResponseType.OK)
+        dlg.set_default_response(Gtk.ResponseType.OK)
+        grid = Gtk.Grid(column_spacing=10, row_spacing=8)
+        grid.set_border_width(12)
+        sp_w = Gtk.SpinButton.new_with_range(1, MAX_RESIZE_SIDE, 1)
+        sp_h = Gtk.SpinButton.new_with_range(1, MAX_RESIZE_SIDE, 1)
+        sp_p = Gtk.SpinButton.new_with_range(0.1, 1000, 1)
+        sp_p.set_digits(1)
+        for sp in (sp_w, sp_h, sp_p):
+            sp.set_activates_default(True)
+        sp_w.set_value(ow)
+        sp_h.set_value(oh)
+        sp_p.set_value(100)
+        rows = (("Breite:", sp_w, "px"), ("Höhe:", sp_h, "px"), ("Maßstab:", sp_p, "%"))
+        for row, (label, sp, unit) in enumerate(rows):
+            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
+            grid.attach(sp, 1, row, 1, 1)
+            grid.attach(Gtk.Label(label=unit, xalign=0), 2, row, 1, 1)
+        info = Gtk.Label(xalign=0)
+        grid.attach(info, 0, 3, 3, 1)
+        busy = [False]
+
+        def show(w, h, p):
+            busy[0] = True
+            sp_w.set_value(w)
+            sp_h.set_value(h)
+            sp_p.set_value(p)
+            busy[0] = False
+            info.set_text("Alt: %d × %d px   Neu: %d × %d px" % (ow, oh, w, h))
+
+        def on_w(*_a):
+            if not busy[0]:
+                w, h = size_for_width(ow, oh, int(sp_w.get_value()))
+                show(w, h, 100.0 * w / ow)
+
+        def on_h(*_a):
+            if not busy[0]:
+                w, h = size_for_height(ow, oh, int(sp_h.get_value()))
+                show(w, h, 100.0 * w / ow)
+
+        def on_p(*_a):
+            if not busy[0]:
+                p = sp_p.get_value()
+                w, h = size_for_width(ow, oh, int(round(ow * p / 100.0)))
+                show(w, h, p)
+
+        sp_w.connect("value-changed", on_w)
+        sp_h.connect("value-changed", on_h)
+        sp_p.connect("value-changed", on_p)
+        show(ow, oh, 100.0)
+        dlg.get_content_area().add(grid)
+        dlg.show_all()
+        resp = dlg.run()
+        nw, nh = int(sp_w.get_value()), int(sp_h.get_value())
+        dlg.destroy()
+        if resp != Gtk.ResponseType.OK or (nw, nh) == (ow, oh):
+            return
+        if nw * nh > MAX_RESIZE_PIXELS:
+            self.error("Die neue Größe ist zu groß (maximal 100 Megapixel).")
+            return
+        pb = Gdk.pixbuf_get_from_surface(self.surface, 0, 0, ow, oh)
+        if pb is None:
+            self.error("Das Bild konnte nicht skaliert werden.")
+            return
+        interp = GdkPixbuf.InterpType.HYPER if nw < ow else GdkPixbuf.InterpType.BILINEAR
+        scaled = pb.scale_simple(nw, nh, interp)
+        if scaled is None:
+            self.error("Nicht genug Speicher zum Skalieren.")
+            return
+        self.push_undo()
+        self.surface = surface_from_pixbuf(scaled)
+        self.iw, self.ih = nw, nh
+        fx, fy = nw / float(ow), nh / float(oh)
+        for it in self.items:
+            it.scale(fx, fy)
+        self.crop = None
+        self.selected = None
+        self._update_crop_btn()
+        self._sync_widgets()
+        self.set_zoom(self.zoom)
+        self.pos_label.set_text("%d × %d px" % (self.iw, self.ih))
+        self.say("Skaliert von %d × %d auf %d × %d px." % (ow, oh, nw, nh))
         self.touch()
 
     # -- Zoom --------------------------------------------------------------
@@ -2495,7 +2794,7 @@ class Editor(Gtk.Window):
             dx, dy = x - d["last"][0], y - d["last"][1]
             if dx or dy:
                 if not d["pushed"]:
-                    self.push_undo()   # Zustand vor der ersten Verschiebung
+                    self.push_undo()  # Zustand vor der ersten Verschiebung
                     d["pushed"] = True
                 self.selected.move(dx, dy)
                 d["last"] = (x, y)
@@ -2504,7 +2803,7 @@ class Editor(Gtk.Window):
                 self.push_undo()
                 d["pushed"] = True
             it = self.selected
-            if it.kind == "image" and not shift:      # Umschalt = frei verzerren
+            if it.kind == "image" and not shift:  # Umschalt = frei verzerren
                 it.x0, it.y0, it.x1, it.y1 = resize_box_ratio(d["box"], d["handle"], x, y)
             else:
                 it.x0, it.y0, it.x1, it.y1 = resize_box(d["box"], d["handle"], x, y)
@@ -2534,8 +2833,9 @@ class Editor(Gtk.Window):
             dy = max(-t, min(self.ih - b, y - d["start"][1]))
             self.crop = [l + dx, t + dy, r + dx, b + dy]
         if self.crop and mode.startswith("crop"):
-            self.pos_label.set_text("Zuschnitt: %d × %d px" % (self.crop[2] - self.crop[0],
-                                                              self.crop[3] - self.crop[1]))
+            self.pos_label.set_text(
+                "Zuschnitt: %d × %d px" % (self.crop[2] - self.crop[0], self.crop[3] - self.crop[1])
+            )
         self.touch()
 
     def on_release(self, _w, ev):
@@ -2559,7 +2859,7 @@ class Editor(Gtk.Window):
                     self.undo_stack.pop()
                 self._update_undo_buttons()
             else:
-                if it.kind not in LINE_KINDS:     # Start/Ende der Linie bleiben erhalten
+                if it.kind not in LINE_KINDS:  # Start/Ende der Linie bleiben erhalten
                     it.x0, it.y0, it.x1, it.y1 = l, t, r, b
                 self.selected = it
                 self._sync_widgets()
@@ -2595,8 +2895,10 @@ class Editor(Gtk.Window):
         area.pack_start(hint, False, False, 0)
 
         def on_tv_key(_w, ev):
-            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) \
-                    and not ev.state & Gdk.ModifierType.SHIFT_MASK:
+            if (
+                ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
+                and not ev.state & Gdk.ModifierType.SHIFT_MASK
+            ):
                 dlg.response(Gtk.ResponseType.OK)
                 return True
             return False
@@ -2644,10 +2946,13 @@ class Editor(Gtk.Window):
             layout.set_font_description(Pango.FontDescription.from_string("Sans 15"))
             layout.set_alignment(Pango.Alignment.CENTER)
             layout.set_width(alloc.width * Pango.SCALE)
-            layout.set_text("Noch kein Bild\n\n"
-                            "Kamera-Symbol (Strg+N): neuen Screenshot aufnehmen\n"
-                            "Ordner-Symbol (Strg+O): .sset-Datei oder Bild öffnen\n"
-                            "Strg+V: Bild aus der Zwischenablage einfügen", -1)
+            layout.set_text(
+                "Noch kein Bild\n\n"
+                "Kamera-Symbol (Strg+N): neuen Screenshot aufnehmen\n"
+                "Ordner-Symbol (Strg+O): .sset-Datei oder Bild öffnen\n"
+                "Strg+V: Bild aus der Zwischenablage einfügen",
+                -1,
+            )
             _tw, th = layout.get_pixel_size()
             cr.set_source_rgba(1, 1, 1, 0.75)
             cr.move_to(0, max(0, (alloc.height - th) / 2.0))
@@ -2710,6 +3015,8 @@ class Editor(Gtk.Window):
                 self.copy_clipboard()
             elif key == Gdk.KEY_v and not typing:
                 self.paste_image()
+            elif key == Gdk.KEY_r and not typing:
+                self.resize_image()
             elif key == Gdk.KEY_s:
                 (self.save_as if shift else self.quick_save)()
             elif key == Gdk.KEY_n:
@@ -2777,14 +3084,17 @@ class Editor(Gtk.Window):
         pb = cb.wait_for_image()
         if pb is None and shutil.which("xclip"):
             try:
-                out = subprocess.run(["xclip", "-selection", "clipboard", "-t", "image/png", "-o"],
-                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                     timeout=3).stdout
+                out = subprocess.run(
+                    ["xclip", "-selection", "clipboard", "-t", "image/png", "-o"],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    timeout=3,
+                ).stdout
                 if out:
                     pb = pixbuf_from_bytes(out)
             except (OSError, subprocess.SubprocessError, ValueError):
                 pb = None
-        if pb is None:                      # z. B. Datei im Dateimanager kopiert
+        if pb is None:  # z. B. Datei im Dateimanager kopiert
             try:
                 for uri in cb.wait_for_uris() or []:
                     path = GLib.filename_from_uri(uri)[0]
@@ -2804,7 +3114,7 @@ class Editor(Gtk.Window):
         if not (1 <= w <= MAX_PASTE_PX and 1 <= h <= MAX_PASTE_PX):
             self.error("Das Bild in der Zwischenablage ist zu groß (%d × %d px)." % (w, h))
             return
-        if self.empty:                      # Leerstart: Bild wird zur Arbeitsfläche
+        if self.empty:  # Leerstart: Bild wird zur Arbeitsfläche
             self.doc_path = None
             self.load_document(pb, [])
             self.dirty = True
@@ -2822,11 +3132,11 @@ class Editor(Gtk.Window):
         except ValueError as exc:
             self.error(str(exc))
             return
-        sc = min(1.0, self.iw / float(w), self.ih / float(h))   # größer als Leinwand: einpassen
+        sc = min(1.0, self.iw / float(w), self.ih / float(h))  # größer als Leinwand: einpassen
         w, h = max(1, int(round(w * sc))), max(1, int(round(h * sc)))
         z = self.zoom
         ha, va = self.scrolled.get_hadjustment(), self.scrolled.get_vadjustment()
-        cx = (ha.get_value() + ha.get_page_size() / 2.0) / z      # Mitte des sichtbaren Bereichs
+        cx = (ha.get_value() + ha.get_page_size() / 2.0) / z  # Mitte des sichtbaren Bereichs
         cy = (va.get_value() + va.get_page_size() / 2.0) / z
         x = int(max(0, min(self.iw - w, cx - w / 2.0)))
         y = int(max(0, min(self.ih - h, cy - h / 2.0)))
@@ -2837,8 +3147,10 @@ class Editor(Gtk.Window):
         self.selected = it
         self._sync_widgets()
         self.touch()
-        self.say("Bild eingefügt (%d × %d px): ziehen = verschieben, Griffe = Größe "
-                 "(Umschalt = frei verzerren)." % (w, h))
+        self.say(
+            "Bild eingefügt (%d × %d px): ziehen = verschieben, Griffe = Größe "
+            "(Umschalt = frei verzerren)." % (w, h)
+        )
 
     def copy_clipboard(self, *_a):
         if self._need_image():
@@ -2847,9 +3159,12 @@ class Editor(Gtk.Window):
         if shutil.which("xclip"):
             ok, buf = pb.save_to_bufferv("png", [], [])
             try:
-                p = subprocess.Popen(["xclip", "-selection", "clipboard", "-t", "image/png"],
-                                     stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL)
+                p = subprocess.Popen(
+                    ["xclip", "-selection", "clipboard", "-t", "image/png"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
                 p.stdin.write(buf)
                 p.stdin.close()
                 try:
@@ -2875,8 +3190,9 @@ class Editor(Gtk.Window):
             ext = ".png"
         if ext == ".sset":
             return self._write_sset(path)
-        fmt = {".jpg": "jpeg", ".jpeg": "jpeg", ".bmp": "bmp",
-               ".tif": "tiff", ".tiff": "tiff"}.get(ext, "png")
+        fmt = {".jpg": "jpeg", ".jpeg": "jpeg", ".bmp": "bmp", ".tif": "tiff", ".tiff": "tiff"}.get(
+            ext, "png"
+        )
         pb = self.render()
         try:
             if fmt == "jpeg":
@@ -2908,7 +3224,9 @@ class Editor(Gtk.Window):
         self.doc_path = path
         self._update_title()
         self.say("Bearbeitbar gespeichert: %s" % path)
-        notify("Screenshot gespeichert (bearbeitbar)", "%s\n%d × %d Pixel" % (path, self.iw, self.ih))
+        notify(
+            "Screenshot gespeichert (bearbeitbar)", "%s\n%d × %d Pixel" % (path, self.iw, self.ih)
+        )
         print(path)
         return path
 
@@ -2916,16 +3234,18 @@ class Editor(Gtk.Window):
         self.last_dir = pictures_dir(self.args.dir)
         self._write(os.path.join(self.last_dir, default_filename()))
 
-    FORMATS = (("png", "PNG-Bild (*.png)", ["*.png"]),
-               ("jpg", "JPEG-Bild (*.jpg)", ["*.jpg", "*.jpeg"]),
-               ("bmp", "BMP-Bild (*.bmp)", ["*.bmp"]),
-               ("sset", "Bearbeitbar: ScreenShotEditor (*.sset)", ["*.sset"]))
+    FORMATS = (
+        ("png", "PNG-Bild (*.png)", ["*.png"]),
+        ("jpg", "JPEG-Bild (*.jpg)", ["*.jpg", "*.jpeg"]),
+        ("bmp", "BMP-Bild (*.bmp)", ["*.bmp"]),
+        ("sset", "Bearbeitbar: ScreenShotEditor (*.sset)", ["*.sset"]),
+    )
 
     def save_as(self, *_a, ext="png"):
-        dlg = Gtk.FileChooserDialog(title="Speichern unter", transient_for=self,
-                                    action=Gtk.FileChooserAction.SAVE)
-        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL,
-                        "Speichern", Gtk.ResponseType.ACCEPT)
+        dlg = Gtk.FileChooserDialog(
+            title="Speichern unter", transient_for=self, action=Gtk.FileChooserAction.SAVE
+        )
+        dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Speichern", Gtk.ResponseType.ACCEPT)
         dlg.set_do_overwrite_confirmation(True)
         dlg.set_current_folder(self.last_dir or pictures_dir(self.args.dir))
         by_label = {}
@@ -2970,16 +3290,20 @@ class Editor(Gtk.Window):
 
     def open_file(self, *_a):
         if self.dirty and not self.confirm(
-                "Es gibt Änderungen, die noch nicht gespeichert sind.\n"
-                "Trotzdem eine andere Datei öffnen?"):
+            "Es gibt Änderungen, die noch nicht gespeichert sind.\n"
+            "Trotzdem eine andere Datei öffnen?"
+        ):
             return
-        dlg = Gtk.FileChooserDialog(title="Öffnen", transient_for=self,
-                                    action=Gtk.FileChooserAction.OPEN)
+        dlg = Gtk.FileChooserDialog(
+            title="Öffnen", transient_for=self, action=Gtk.FileChooserAction.OPEN
+        )
         dlg.add_buttons("Abbrechen", Gtk.ResponseType.CANCEL, "Öffnen", Gtk.ResponseType.ACCEPT)
         dlg.set_current_folder(self.last_dir or pictures_dir(self.args.dir))
-        for label, pats in (("Bearbeitbar und Bilder", ["*.sset", "*.png", "*.jpg", "*.jpeg", "*.bmp"]),
-                            ("ScreenShotEditor (*.sset)", ["*.sset"]),
-                            ("Bilder", ["*.png", "*.jpg", "*.jpeg", "*.bmp"])):
+        for label, pats in (
+            ("Bearbeitbar und Bilder", ["*.sset", "*.png", "*.jpg", "*.jpeg", "*.bmp"]),
+            ("ScreenShotEditor (*.sset)", ["*.sset"]),
+            ("Bilder", ["*.png", "*.jpg", "*.jpeg", "*.bmp"]),
+        ):
             flt = Gtk.FileFilter()
             flt.set_name(label)
             for p in pats:
@@ -3036,16 +3360,23 @@ class Editor(Gtk.Window):
 
     def _update_empty_state(self):
         on = not self.empty
-        for w in [self.btn_save, self.btn_saveas, self.btn_sset, self.btn_copy,
-                  self.btn_canvas] + list(self.tool_buttons.values()):
+        for w in [
+            self.btn_save,
+            self.btn_saveas,
+            self.btn_sset,
+            self.btn_copy,
+            self.btn_canvas,
+            self.btn_resize,
+        ] + list(self.tool_buttons.values()):
             w.set_sensitive(on)
         self._sync_widgets()
 
     def new_screenshot(self, *_a):
         """Editor ausblenden, Bereich mit Fadenkreuz + Lupe wählen, Editor wieder zeigen."""
         if self.dirty and not self.confirm(
-                "Es gibt Änderungen, die noch nicht gespeichert sind.\n"
-                "Trotzdem einen neuen Screenshot aufnehmen?"):
+            "Es gibt Änderungen, die noch nicht gespeichert sind.\n"
+            "Trotzdem einen neuen Screenshot aufnehmen?"
+        ):
             return
         self._win_geom = (self.get_position(), self.get_size())
         self.hide()
@@ -3079,13 +3410,22 @@ class Editor(Gtk.Window):
     # -- Einstellungen ----------------------------------------------------------
 
     def persist_settings(self):
-        save_settings({"version": 1, "styles": self.styles, "tool": self.tool,
-                       "canvas_fill": list(self.canvas_fill), "last_dir": self.last_dir})
+        save_settings(
+            {
+                "version": 1,
+                "styles": self.styles,
+                "tool": self.tool,
+                "canvas_fill": list(self.canvas_fill),
+                "last_dir": self.last_dir,
+            }
+        )
 
     def reset_settings(self, *_a):
-        if not self.confirm("Alle gespeicherten Einstellungen (Farben, Linienbreite, Füllung, "
-                            "Schrift, Verwischstärke …) auf die Standardwerte zurücksetzen?\n"
-                            "Bereits gezeichnete Objekte bleiben unverändert."):
+        if not self.confirm(
+            "Alle gespeicherten Einstellungen (Farben, Linienbreite, Füllung, "
+            "Schrift, Verwischstärke …) auf die Standardwerte zurücksetzen?\n"
+            "Bereits gezeichnete Objekte bleiben unverändert."
+        ):
             return
         self.styles = default_styles()
         self.canvas_fill = (1.0, 1.0, 1.0, 1.0)
@@ -3095,18 +3435,26 @@ class Editor(Gtk.Window):
         self.say("Einstellungen auf Standard zurückgesetzt.")
 
     def confirm(self, text):
-        dlg = Gtk.MessageDialog(transient_for=self, modal=True,
-                                message_type=Gtk.MessageType.QUESTION,
-                                buttons=Gtk.ButtonsType.YES_NO, text=text)
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.YES_NO,
+            text=text,
+        )
         resp = dlg.run()
         dlg.destroy()
         return resp == Gtk.ResponseType.YES
 
     def error(self, text):
         self.say(text)
-        dlg = Gtk.MessageDialog(transient_for=self, modal=True,
-                                message_type=Gtk.MessageType.ERROR,
-                                buttons=Gtk.ButtonsType.OK, text=text)
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.OK,
+            text=text,
+        )
         dlg.run()
         dlg.destroy()
 
@@ -3137,8 +3485,7 @@ ICON_SIZES = (16, 22, 24, 32, 48, 64, 128, 256)
 def desktop_quote(s):
     """Pfad für die Exec-Zeile einer .desktop-Datei quoten."""
     if any(ch in s for ch in " \t\n\"'\\<>~|&;$*?#()`"):
-        s = (s.replace("\\", "\\\\\\\\").replace('"', '\\"')
-             .replace("`", "\\`").replace("$", "\\$"))
+        s = s.replace("\\", "\\\\\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$")
         return '"%s"' % s
     return s
 
@@ -3161,7 +3508,8 @@ def desktop_entry(script):
         "\n"
         "[Desktop Action capture]\n"
         "Name=Neuer Screenshot\n"
-        "Exec=python3 %s\n" % (q, q))
+        "Exec=python3 %s\n" % (q, q)
+    )
 
 
 MIME_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -3180,9 +3528,11 @@ def _data_home():
 
 
 def _refresh_caches(data):
-    for cmd in (["update-mime-database", os.path.join(data, "mime")],
-                ["update-desktop-database", os.path.join(data, "applications")],
-                ["gtk-update-icon-cache", "-f", "-t", os.path.join(data, "icons", "hicolor")]):
+    for cmd in (
+        ["update-mime-database", os.path.join(data, "mime")],
+        ["update-desktop-database", os.path.join(data, "applications")],
+        ["gtk-update-icon-cache", "-f", "-t", os.path.join(data, "icons", "hicolor")],
+    ):
         if shutil.which(cmd[0]):
             subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -3196,26 +3546,34 @@ def install_launcher():
             d = os.path.join(data, "icons", "hicolor", "%dx%d" % (s, s), sub)
             os.makedirs(d, exist_ok=True)
             surf.write_to_png(os.path.join(d, name + ".png"))
-    for rel, text in ((os.path.join("mime", "packages", "application-x-sset.xml"), MIME_XML),
-                      (os.path.join("applications", "screenshot-tool.desktop"), desktop_entry(script))):
+    for rel, text in (
+        (os.path.join("mime", "packages", "application-x-sset.xml"), MIME_XML),
+        (os.path.join("applications", "screenshot-tool.desktop"), desktop_entry(script)),
+    ):
         path = os.path.join(data, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(text)
     _refresh_caches(data)
-    print("Installiert unter %s:\n"
-          "  Menüeintrag 'Screenshot-Tool' (Kategorie Grafik/Zubehör), Programm-Icon, "
-          ".sset-Dateityp.\n  Das Skript liegt in %s - bei Verschieben bitte --install erneut "
-          "ausführen." % (data, script))
+    print(
+        "Installiert unter %s:\n"
+        "  Menüeintrag 'Screenshot-Tool' (Kategorie Grafik/Zubehör), Programm-Icon, "
+        ".sset-Dateityp.\n  Das Skript liegt in %s - bei Verschieben bitte --install erneut "
+        "ausführen." % (data, script)
+    )
 
 
 def uninstall_launcher():
     data = _data_home()
-    paths = [os.path.join(data, "applications", "screenshot-tool.desktop"),
-             os.path.join(data, "mime", "packages", "application-x-sset.xml")]
+    paths = [
+        os.path.join(data, "applications", "screenshot-tool.desktop"),
+        os.path.join(data, "mime", "packages", "application-x-sset.xml"),
+    ]
     for s in ICON_SIZES:
         for sub, name in (("apps", "screenshot-tool"), ("mimetypes", "application-x-sset")):
-            paths.append(os.path.join(data, "icons", "hicolor", "%dx%d" % (s, s), sub, name + ".png"))
+            paths.append(
+                os.path.join(data, "icons", "hicolor", "%dx%d" % (s, s), sub, name + ".png")
+            )
     removed = 0
     for path in paths:
         try:
@@ -3233,11 +3591,16 @@ def uninstall_launcher():
 # Nebenfunktionen: Vollbild / aktives Fenster
 # --------------------------------------------------------------------------
 
+
 def parse_xwininfo(text):
     """(x, y, Breite, Höhe) aus der Ausgabe von 'xwininfo -frame'."""
     vals = {}
-    for key, label in (("x", "Absolute upper-left X"), ("y", "Absolute upper-left Y"),
-                       ("w", "Width"), ("h", "Height")):
+    for key, label in (
+        ("x", "Absolute upper-left X"),
+        ("y", "Absolute upper-left Y"),
+        ("w", "Width"),
+        ("h", "Height"),
+    ):
         m = re.search(r"^\s*%s:\s*(-?\d+)" % re.escape(label), text, re.M)
         if not m:
             raise ValueError("xwininfo: '%s' fehlt" % label)
@@ -3268,9 +3631,11 @@ def active_window_rect():
             return parse_xwininfo(info)
         except (OSError, subprocess.CalledProcessError, ValueError):
             pass
-    sys.exit("Aktives Fenster konnte nicht ermittelt werden.\n"
-             "Benötigt: Fenstermanager mit _NET_ACTIVE_WINDOW oder "
-             "'sudo apt install xdotool x11-utils'.")
+    sys.exit(
+        "Aktives Fenster konnte nicht ermittelt werden.\n"
+        "Benötigt: Fenstermanager mit _NET_ACTIVE_WINDOW oder "
+        "'sudo apt install xdotool x11-utils'."
+    )
 
 
 def clip_rect(x, y, w, h, sw, sh):
@@ -3286,22 +3651,29 @@ def clip_rect(x, y, w, h, sw, sh):
 # main
 # --------------------------------------------------------------------------
 
+
 def main():
     ap = argparse.ArgumentParser(description="Pixelgenaues Screenshot-Tool mit Editor")
     ap.add_argument("file", nargs="?", help=".sset-Datei oder Bild im Editor öffnen")
-    ap.add_argument("--editor", action="store_true",
-                    help="Editor leer starten (ohne Aufnahme)")
-    ap.add_argument("--install", action="store_true",
-                    help="Menüeintrag, Programm-Icon und .sset-Dateityp installieren")
+    ap.add_argument("--editor", action="store_true", help="Editor leer starten (ohne Aufnahme)")
+    ap.add_argument(
+        "--install",
+        action="store_true",
+        help="Menüeintrag, Programm-Icon und .sset-Dateityp installieren",
+    )
     ap.add_argument("--uninstall", action="store_true", help="--install rückgängig machen")
     ap.add_argument("--full", action="store_true", help="alle Bildschirme aufnehmen")
     ap.add_argument("--window", action="store_true", help="aktives Fenster aufnehmen")
     ap.add_argument("--delay", type=float, default=0.0, help="Wartezeit vor der Aufnahme (s)")
     ap.add_argument("--dir", default=None, help="Zielordner (Standard: ~/Bilder/Screenshots)")
-    ap.add_argument("--no-clipboard", action="store_true",
-                    help="nicht in die Zwischenablage kopieren (nur mit --no-editor)")
-    ap.add_argument("--no-editor", action="store_true",
-                    help="ohne Editor: sofort speichern und kopieren")
+    ap.add_argument(
+        "--no-clipboard",
+        action="store_true",
+        help="nicht in die Zwischenablage kopieren (nur mit --no-editor)",
+    )
+    ap.add_argument(
+        "--no-editor", action="store_true", help="ohne Editor: sofort speichern und kopieren"
+    )
     args = ap.parse_args()
 
     GLib.set_prgname("screenshot-tool")
@@ -3312,7 +3684,7 @@ def main():
     if args.uninstall:
         uninstall_launcher()
         return
-    Gtk.Window.set_default_icon_list(app_icon_pixbufs())   # Fenster- und Taskleisten-Icon
+    Gtk.Window.set_default_icon_list(app_icon_pixbufs())  # Fenster- und Taskleisten-Icon
 
     if args.editor and not args.file:  # leerer Editor mit den letzten Einstellungen
         editor = Editor(None, 1.0, args)
@@ -3321,7 +3693,7 @@ def main():
         Gtk.main()
         return
 
-    if args.file:                      # vorhandene Datei bearbeiten, keine Aufnahme
+    if args.file:  # vorhandene Datei bearbeiten, keine Aufnahme
         try:
             pixbuf, items = load_any(args.file)
         except (OSError, ValueError) as exc:
