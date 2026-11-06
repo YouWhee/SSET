@@ -21,6 +21,8 @@ Screenshot-Tool (ScreenShotEditorTool): Python/GTK3-Programm für Linux (X11) mi
 - Verwischen (`blur`) wird in `compose()` aus dem Bild darunter berechnet (Mosaik, nicht umkehrbar). Schwärzen ist immer deckend.
 - Einfügen aus der Zwischenablage: Kind `image` (`Item.png` Bytes + `Item.img` Surface), Lesen über `Gtk.Clipboard`, Rückfall `xclip`, dann kopierte Bilddatei.
 - Zwischenablage schreiben: `xclip` (bleibt nach Programmende), sonst `Gtk.Clipboard`.
+- Bild skalieren (`resize_image`): skaliert `self.surface` per GdkPixbuf (HYPER beim Verkleinern, BILINEAR beim Vergrößern) und alle Items per `Item.scale(fx, fy)`; Seitenverhältnis über `size_for_width`/`size_for_height`.
+- Werkzeugleiste in drei Zeilen: Zeile 1 Kamera, Öffnen, Speichern (3), Kopieren/Einfügen, Zurück/Vor, ganz rechts Schließen; Zeile 2 Werkzeuge (Resize nach Crop), Löschen, Zoom; Zeile 3 Eigenschaften. Ziel: schmales Fenster auch auf kleinen Auflösungen. Neue Buttons dort einsortieren und in `_update_empty_state` berücksichtigen.
 - Der Editor blendet sich für Aufnahmen aus (`HIDE_DELAY_MS`) und kommt danach zurück.
 
 ## `.sset`-Format (ZIP)
@@ -34,10 +36,14 @@ Screenshot-Tool (ScreenShotEditorTool): Python/GTK3-Programm für Linux (X11) mi
   - Syntax: `python3 -m py_compile screenshot_tool.py`
   - Logiktests mit gemocktem `gi`/`cairo` (Muster: Module in `sys.modules` durch `MagicMock` ersetzen, Datei per `importlib` laden), z. B. für `.sset`-Rundlauf, `resize_box_ratio`, `clip_rect`, `parse_xwininfo`.
   - Auf einem echten Linux-Mint-Desktop (Xfce, X11) manuell testen: Aufnahme, `--window`, Editor-Werkzeuge, Einfügen, `.sset` speichern/öffnen.
+- Lint und Format mit `uv` + `ruff` (Konfiguration in `pyproject.toml`: Zeilenlänge 100, Regeln E/F/I/UP; bewusst ignoriert: E741 für `l/t/r/b`, UP031 für %-Formatierung):
+  - Einrichten: `uv sync`
+  - Prüfen: `uv run ruff check .` und `uv run ruff format --check .`
+  - Formatieren: `uv run ruff format .`; vor jeder Auslieferung muss `ruff check .` fehlerfrei sein.
 - Beim Patchen: Ersetzungen per Skript mit Prüfung auf genau einen Treffer; vorher Sicherung anlegen.
 
 ## Code-Stil
-- Python 3, 4 Leerzeichen, Zeilenlänge ca. 100, Docstrings kurz und deutsch.
+- Python 3 (>= 3.8), 4 Leerzeichen, Zeilenlänge 100 (von `ruff format` erzwungen), Docstrings kurz und deutsch.
 - Keine neuen Pflicht-Abhängigkeiten ohne Absprache; optionale Tools immer mit `shutil.which(...)` prüfen und einen Rückfall bieten.
 - Icons werden mit Cairo gezeichnet (`ic_*`, 24×24-Raster, Vordergrundfarbe aus dem Theme), keine Bilddateien.
 - Fehler dem Nutzer per `self.error(...)`/`self.say(...)` melden, nicht abstürzen.
