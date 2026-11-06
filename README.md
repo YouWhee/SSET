@@ -29,7 +29,8 @@ Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und än
 **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
 **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.  
 
-<img width="1251" height="835" alt="Screenshot-Tool_Funktionen" src="https://github.com/user-attachments/assets/84e4eae6-47b4-4115-8bb9-92fb62b270ed" />  
+<img width="1321" height="957" alt="Screenshot_2026-11-06_22-31-21" src="https://github.com/user-attachments/assets/753d1d9c-0dc1-4934-94ed-ff38b98ea5dd" />
+
 
 
 ## Installation und Deinstallation  
