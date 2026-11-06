@@ -12,7 +12,8 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
 
-<img width="1153" height="672" alt="Screenshot_2026-10-22_13-58-10" src="https://github.com/user-attachments/assets/1a67d90c-12e7-46a6-b778-f355b4baef28" />  
+<img width="980" height="673" alt="Screenshot_2026-11-06_22-14-31" src="https://github.com/user-attachments/assets/bfcfb90d-620e-49ab-bbe0-c217987790aa" />
+
 
 
 ## Was kann das Programm?  
@@ -22,7 +23,7 @@ Bildschirm wird eingefroren
 **Fadenkreuz + Lupe** 
 (15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster (`--window`).
 **Editor** 
-Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, Leinwand erweitern. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
+Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, Bild skalieren, Leinwand erweitern. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
 **Bilder aus der Zwischenablage einfügen** 
 Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt)
 **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
