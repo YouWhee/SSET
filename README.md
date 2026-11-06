@@ -98,6 +98,7 @@ screenshot_tool.py
 | Schwärzen (S) | Immer deckende Fläche, Farbe wählbar |
 | Verwischen (B) | Verpixelt den Bereich (Mosaik, nicht rückrechenbar), Stärke = Blockgröße |
 | Zuschneiden (C) | Bereich aufziehen/anpassen, **Enter** übernimmt, Esc verwirft |
+| Resize (R) | Dialog mit Breite, Höhe und Maßstab in %: eine Kante oder den Prozentwert wählen, die andere passt das Tool automatisch an (Seitenverhältnis bleibt). Vergrößern und Verkleinern möglich (bis 100 Megapixel); alle Objekte werden mitskaliert, rückgängig machbar  |
 | Leinwand erweitern | Dialog: Rand links/oben/rechts/unten in px + Füllfarbe |
   
 **Tasten:** `V R E L A T N H S B C` Werkzeugwahl · `Strg+Z` / `Strg+Y` zurück/vor · `Entf` löschen · Pfeile bewegen Objekt (Umschalt = 10 px) · `Strg+Mausrad`, `Strg++/−`, `Strg+0` Zoom · `Esc` / Rechtsklick zurück zur Auswahl · `Strg+Q` schließen. Bei der Aufnahme: `Enter`/Leertaste Ecke setzen, `+`/`−` Lupen-Zoom, Rechtsklick Auswahl zurücksetzen, `Esc` Abbruch.
