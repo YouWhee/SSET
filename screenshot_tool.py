@@ -86,7 +86,7 @@ gi.require_version("Pango", "1.0")
 gi.require_version("PangoCairo", "1.0")
 gi.require_version("GdkPixbuf", "2.0")
 import cairo  # noqa: E402
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GLib, GObject, Gtk, Pango, PangoCairo  # noqa: E402
 
 GRID = 15  # Anzahl Quellpixel pro Seite in der Lupe (ungerade)
 ZOOM = 12  # Vergrößerung pro Pixel in der Lupe
@@ -602,6 +602,37 @@ def ic_blur(cr, c):
             cr.fill()
 
 
+def ic_mark(cr, c):
+    """Markieren: gestricheltes Auswahlrechteck."""
+    _col(cr, c)
+    cr.set_line_width(1.9)
+    cr.set_dash([3.2, 2.4])
+    cr.rectangle(4, 5, 16, 14)
+    cr.stroke()
+    cr.set_dash([])
+
+
+def ic_pipette(cr, c):
+    """Pipette: Farbe aus dem Bild übernehmen."""
+    _col(cr, c)
+    cr.set_line_width(1.8)
+    cr.move_to(4.5, 19.5)
+    cr.line_to(5.6, 15.6)
+    cr.line_to(14.2, 7.0)
+    cr.line_to(17.0, 9.8)
+    cr.line_to(8.4, 18.4)
+    cr.close_path()
+    cr.stroke()
+    cr.set_line_width(3.2)
+    cr.move_to(12.4, 5.4)
+    cr.line_to(18.6, 11.6)
+    cr.stroke()
+    cr.set_line_width(2.0)
+    cr.move_to(16.4, 3.6)
+    cr.line_to(20.4, 7.6)
+    cr.stroke()
+
+
 def ic_crop(cr, c):
     _col(cr, c)
     cr.set_line_width(2.2)
@@ -1064,6 +1095,8 @@ ICONS = {
     "redact": ic_redact,
     "blur": ic_blur,
     "crop": ic_crop,
+    "mark": ic_mark,
+    "pipette": ic_pipette,
     "crop_ok": ic_crop_ok,
     "canvas": ic_canvas,
     "undo": ic_undo,
@@ -1721,6 +1754,20 @@ def surface_from_pixbuf(pixbuf):
     return surf
 
 
+def pixel_rgb(surface, x, y):
+    """Farbe (r, g, b als 0..1) eines Bildpunkts einer RGB24/ARGB32-Fläche, sonst None."""
+    if not (0 <= x < surface.get_width() and 0 <= y < surface.get_height()):
+        return None
+    surface.flush()
+    o = y * surface.get_stride() + x * 4
+    px = bytes(surface.get_data()[o : o + 4])
+    if sys.byteorder == "little":
+        b, g, r = px[0], px[1], px[2]
+    else:
+        r, g, b = px[1], px[2], px[3]
+    return r / 255.0, g / 255.0, b / 255.0
+
+
 def surface_argb(pixbuf):
     """Pixbuf als Bildfläche mit Transparenz (für eingefügte Bilder)."""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, pixbuf.get_width(), pixbuf.get_height())
@@ -1903,10 +1950,136 @@ def load_any(path):
 # --------------------------------------------------------------------------
 
 
+PIPETTE_RESPONSE = 1001
+LAYER_PANEL_W = 220
+
+LAYER_NAMES = {
+    "rect": "Rechteck",
+    "ellipse": "Ellipse",
+    "line": "Linie",
+    "arrow": "Pfeil",
+    "text": "Text",
+    "number": "Nummerierung",
+    "highlight": "Textmarker",
+    "redact": "Schwärzen",
+    "blur": "Verwischen",
+    "image": "Eingefügtes Bild",
+}
+LAYER_ICONS = {"image": "paste"}  # sonst heißt das Icon wie die Objektart
+
+
+def layer_label(it):
+    """Anzeigename eines Objekts in der Ebenenübersicht."""
+    name = LAYER_NAMES.get(it.kind, it.kind)
+    if it.kind == "number":
+        return "%s %s" % (name, it.text)
+    if it.kind == "text":
+        lines = (it.text or "").strip().splitlines()
+        line = lines[0].strip() if lines else ""
+        if len(line) > 22:
+            line = line[:21] + "…"
+        return "%s „%s“" % (name, line) if line else name
+    return name
+
+
+class ColorPickButton(Gtk.Button):
+    """Farbbutton mit Farbdialog „Wählen Sie eine Farbe“, der eine Pipette enthält.
+
+    Die Pipette übernimmt die Farbe eines Bildpunkts per Klick ins Bild (der Dialog bleibt
+    dabei geöffnet). API wie Gtk.ColorButton: set_rgba/get_rgba/set_use_alpha, Signal color-set.
+    """
+
+    __gsignals__ = {"color-set": (GObject.SignalFlags.RUN_FIRST, None, ())}
+
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        self._rgba = Gdk.RGBA(0, 0, 0, 1)
+        self._use_alpha = True
+        self._dlg = None
+        self.area = Gtk.DrawingArea()
+        self.area.set_size_request(24, 16)
+        self.area.connect("draw", self._draw)
+        self.add(self.area)
+        self.set_focus_on_click(False)
+        self.connect("clicked", self._open)
+
+    def set_use_alpha(self, on):
+        self._use_alpha = bool(on)
+
+    def set_rgba(self, rgba):
+        self._rgba = rgba.copy()
+        self.area.queue_draw()
+
+    def get_rgba(self):
+        return self._rgba.copy()
+
+    def _draw(self, area, cr):
+        w, h = area.get_allocated_width(), area.get_allocated_height()
+        c = self._rgba
+        if c.alpha < 1.0:  # Schachbrett zeigt Transparenz
+            for i in range(0, w, 6):
+                for j in range(0, h, 6):
+                    g = 0.85 if (i // 6 + j // 6) % 2 else 1.0
+                    cr.set_source_rgb(g, g, g)
+                    cr.rectangle(i, j, 6, 6)
+                    cr.fill()
+        cr.set_source_rgba(c.red, c.green, c.blue, c.alpha)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+        cr.set_source_rgba(0.5, 0.5, 0.5, 0.9)
+        cr.set_line_width(1)
+        cr.rectangle(0.5, 0.5, w - 1, h - 1)
+        cr.stroke()
+        return False
+
+    def _open(self, *_a):
+        if self._dlg is not None:
+            self._dlg.present()
+            return
+        dlg = Gtk.ColorChooserDialog(title="Wählen Sie eine Farbe", transient_for=self.editor)
+        dlg.set_modal(False)  # Klicks ins Bild (Pipette) müssen möglich bleiben
+        dlg.set_destroy_with_parent(True)
+        dlg.set_use_alpha(self._use_alpha)
+        dlg.set_rgba(self._rgba)
+        pip = Gtk.Button()
+        pip.add(self.editor._icon("pipette", 18))
+        pip.set_tooltip_text("Pipette: Farbe per Klick aus dem Bild übernehmen")
+        pip.set_focus_on_click(False)
+        dlg.add_action_widget(pip, PIPETTE_RESPONSE)
+        pip.show_all()
+        self._dlg = dlg
+
+        def picked(rgb):
+            cur = dlg.get_rgba()
+            dlg.set_rgba(Gdk.RGBA(rgb[0], rgb[1], rgb[2], cur.alpha))
+            dlg.present()
+
+        def on_response(d, resp):
+            if resp == PIPETTE_RESPONSE:
+                self.editor.start_pick(picked, d.present)
+                return
+            self.editor.cancel_pick()
+            if resp == Gtk.ResponseType.OK:
+                self._rgba = d.get_rgba()
+                self.area.queue_draw()
+                self.emit("color-set")
+            d.destroy()
+            self._dlg = None
+
+        dlg.connect("response", on_response)
+        dlg.show()
+
+
 class Editor(Gtk.Window):
     # (Name, Icon, Tooltip)
     TOOLS = [
         ("select", "select", "Auswahl: Objekte auswählen, verschieben, skalieren (V)"),
+        (
+            "mark",
+            "mark",
+            "Markieren: Bereich aus dem Bild wählen, Strg+C kopiert nur diesen Bereich (M)",
+        ),
         ("rect", "rect", "Rechteck / Quadrat mit Umschalt (R)"),
         ("ellipse", "ellipse", "Ellipse / Kreis mit Umschalt (E)"),
         ("line", "line", "Linie: ziehen, Umschalt = 45°-Raster (L)"),
@@ -1927,6 +2100,7 @@ class Editor(Gtk.Window):
         Gdk.KEY_s: "redact",
         Gdk.KEY_b: "blur",
         Gdk.KEY_c: "crop",
+        Gdk.KEY_m: "mark",
         Gdk.KEY_l: "line",
         Gdk.KEY_a: "arrow",
         Gdk.KEY_n: "number",
@@ -1954,6 +2128,11 @@ class Editor(Gtk.Window):
         self.selected = None
         self.drag = None
         self.crop = None  # [l, t, r, b] des geplanten Zuschnitts
+        self.mark = None  # [l, t, r, b] des markierten Bereichs (Werkzeug „Markieren“)
+        self.pick = None  # Pipette aktiv: (bei_farbe, bei_abbruch)
+        self._layer_sig = None  # zuletzt angezeigte Ebenenliste (Neuaufbau nur bei Änderung)
+        self._layer_map = []  # Zeilenindex -> Objekt (None = Ebene 1, Screenshot)
+        self._layers_busy = False
         self._updating = False
         self._comp = None
         self.next_number = 1  # Nummerierung beginnt immer bei 1
@@ -2006,7 +2185,7 @@ class Editor(Gtk.Window):
         return b
 
     def _color_button(self, tip):
-        b = Gtk.ColorButton()
+        b = ColorPickButton(self)
         b.set_use_alpha(True)
         b.set_tooltip_text(tip)
         b.connect("color-set", self._on_prop_changed)
@@ -2056,7 +2235,9 @@ class Editor(Gtk.Window):
             self.save_editable,
         )
         self.btn_copy = self._icon_button(
-            "copy", "In die Zwischenablage kopieren (Strg+C)", self.copy_clipboard
+            "copy",
+            "In die Zwischenablage kopieren (Strg+C): markierten Bereich, sonst das ganze Bild",
+            self.copy_clipboard,
         )
         self.btn_paste = self._icon_button(
             "paste",
@@ -2209,7 +2390,29 @@ class Editor(Gtk.Window):
         scrolled = self.scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scrolled.add(self.canvas)
-        root.pack_start(scrolled, True, True, 0)
+        body = Gtk.Box(spacing=0)
+        root.pack_start(body, True, True, 0)
+        body.pack_start(scrolled, True, True, 0)
+        body.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+
+        # Ebenenübersicht rechts: oben die neueste Ebene, unten Ebene 1 (Screenshot)
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        panel.set_size_request(LAYER_PANEL_W, -1)
+        title = Gtk.Label(xalign=0)
+        title.set_markup("<b>Ebenen</b>")
+        title.set_margin_start(10)
+        title.set_margin_top(8)
+        title.set_margin_bottom(6)
+        panel.pack_start(title, False, False, 0)
+        self.layer_list = Gtk.ListBox()
+        self.layer_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.layer_list.set_can_focus(False)
+        self.layer_list.connect("row-selected", self._on_layer_selected)
+        lsw = Gtk.ScrolledWindow()
+        lsw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        lsw.add(self.layer_list)
+        panel.pack_start(lsw, True, True, 0)
+        body.pack_start(panel, False, False, 0)
 
         # Statuszeile
         status = Gtk.Box(spacing=12)
@@ -2238,7 +2441,7 @@ class Editor(Gtk.Window):
             mw, mh = wa.width, wa.height
         except Exception:
             mw, mh = 1280, 800
-        w = int(min(max(self.iw * self.zoom + 20, 980), mw * 0.92))
+        w = int(min(max(self.iw * self.zoom + 20 + LAYER_PANEL_W, 980), mw * 0.92))
         h = int(min(max(self.ih * self.zoom + 180, 420), mh * 0.92))
         self.set_default_size(w, h)
 
@@ -2253,12 +2456,19 @@ class Editor(Gtk.Window):
             self.selected = None
         if name != "crop":
             self.crop = None
+        if name != "mark":
+            self.mark = None
         self.drag = None
         self._update_cursor()
         self._sync_widgets()
         self._update_crop_btn()
         if name == "crop":
             self.say("Zuschneiden: Bereich aufziehen, mit Enter übernehmen, Esc = verwerfen.")
+        elif name == "mark":
+            self.say(
+                "Markieren: Bereich aufziehen, Strg+C kopiert ihn, Strg+V fügt ihn ein, "
+                "Esc = aufheben."
+            )
         self.touch()
 
     def set_tool(self, name):
@@ -2276,10 +2486,11 @@ class Editor(Gtk.Window):
             return None
         if self.selected is not None:
             return self.selected.kind
-        return self.tool if self.tool not in ("select", "crop") else None
+        return self.tool if self.tool not in ("select", "crop", "mark") else None
 
     def _sync_widgets(self):
         """Werkzeugleiste an das ausgewählte Objekt bzw. das Werkzeug anpassen."""
+        self._refresh_layers()
         kind = self._target_kind()
         self._updating = True
         try:
@@ -2386,6 +2597,69 @@ class Editor(Gtk.Window):
         """Inhalt hat sich geändert: Bild neu zusammensetzen und zeichnen."""
         self._comp = None
         self.canvas.queue_draw()
+        self._refresh_layers()
+
+    def _refresh_layers(self):
+        """Ebenenliste neu aufbauen, aber nur wenn sich Objekte, Namen oder Auswahl ändern."""
+        lst = getattr(self, "layer_list", None)
+        if lst is None or self._layers_busy:
+            return
+        rows = []
+        if not self.empty:
+            for i in range(len(self.items) - 1, -1, -1):
+                it = self.items[i]
+                rows.append((i + 2, layer_label(it), LAYER_ICONS.get(it.kind, it.kind), it))
+            rows.append((1, "Screenshot", "camera", None))
+        sel = self.selected
+        sig = (tuple((n, lbl, id(it)) for n, lbl, _i, it in rows), id(sel) if sel else None)
+        if sig == self._layer_sig:
+            return
+        self._layer_sig = sig
+        self._layers_busy = True  # Auswahl-Signale beim Aufbau ignorieren
+        try:
+            for child in lst.get_children():
+                lst.remove(child)
+            self._layer_map = [it for _n, _l, _i, it in rows]
+            for num, label, icon, it in rows:
+                row = Gtk.ListBoxRow()
+                row.set_can_focus(False)
+                box = Gtk.Box(spacing=6)
+                box.set_margin_start(8)
+                box.set_margin_end(6)
+                box.set_margin_top(3)
+                box.set_margin_bottom(3)
+                box.pack_start(self._icon(icon, 16), False, False, 0)
+                lab = Gtk.Label(label="Ebene %d: %s" % (num, label), xalign=0)
+                lab.set_ellipsize(Pango.EllipsizeMode.END)
+                box.pack_start(lab, True, True, 0)
+                row.add(box)
+                lst.add(row)
+                if it is not None and it is sel:
+                    lst.select_row(row)
+            lst.show_all()
+        finally:
+            self._layers_busy = False
+
+    def _on_layer_selected(self, _lb, row):
+        """Klick auf eine Ebene wählt das Objekt im Bild aus."""
+        if self._layers_busy or row is None or self.empty:
+            return
+        idx = row.get_index()
+        if not 0 <= idx < len(self._layer_map):
+            return
+        it = self._layer_map[idx]
+        self._layers_busy = True
+        try:
+            if it is not self.selected:
+                if it is not None:
+                    self.set_tool("select")  # setzt die Auswahl bei Werkzeugwechsel zurück
+                self.selected = it
+                self._sync_widgets()
+                self.touch()
+            self.canvas.grab_focus()
+        finally:
+            self._layers_busy = False
+        GLib.idle_add(self._refresh_layers)  # erst nach dem Signal neu aufbauen
 
     def get_comp(self):
         if self._comp is None:
@@ -2405,6 +2679,7 @@ class Editor(Gtk.Window):
         self.selected = None
         self.drag = None
         self.crop = None
+        self.mark = None
         self._sync_widgets()
         self._update_undo_buttons()
         self._update_crop_btn()
@@ -2463,6 +2738,7 @@ class Editor(Gtk.Window):
         for it in self.items:  # Objekte bleiben editierbar, nur verschoben
             it.move(-l, -t)
         self.crop = None
+        self.mark = None
         self.selected = None
         self._update_crop_btn()
         self._sync_widgets()
@@ -2537,6 +2813,7 @@ class Editor(Gtk.Window):
         for it in self.items:
             it.move(v["l"], v["t"])
         self.crop = None
+        self.mark = None
         self.selected = None
         self._update_crop_btn()
         self._sync_widgets()
@@ -2628,6 +2905,7 @@ class Editor(Gtk.Window):
         for it in self.items:
             it.scale(fx, fy)
         self.crop = None
+        self.mark = None
         self.selected = None
         self._update_crop_btn()
         self._sync_widgets()
@@ -2681,6 +2959,17 @@ class Editor(Gtk.Window):
             return
         x, y = self._pt(ev)
 
+        if self.pick is not None:  # Pipette: Klick wählt die Farbe, Rechtsklick bricht ab
+            if ev.type == Gdk.EventType.BUTTON_PRESS and ev.button in (1, 3):
+                on_pick, on_cancel = self.pick
+                rgb = pixel_rgb(self.get_comp(), x, y) if ev.button == 1 else None
+                self.cancel_pick()
+                if rgb is not None:
+                    on_pick(rgb)
+                else:
+                    on_cancel()
+            return
+
         if ev.type == Gdk.EventType._2BUTTON_PRESS and ev.button == 1:
             it = self.hit_item(x, y)
             if it is not None and it.kind in ("text", "number"):
@@ -2697,20 +2986,22 @@ class Editor(Gtk.Window):
         if ev.button != 1:
             return
 
-        # Zuschneiden: Rahmen aufziehen / anpassen / verschieben
-        if self.tool == "crop":
+        # Zuschneiden / Markieren: Rahmen aufziehen / anpassen / verschieben
+        if self.tool in ("crop", "mark"):
+            attr = "crop" if self.tool == "crop" else "mark"
             x, y = self._clamp(x, y)
-            if self.crop:
-                box = tuple(self.crop)
+            cur = getattr(self, attr)
+            if cur:
+                box = tuple(cur)
                 h = hit_handle_box(box, x, y, self.zoom)
                 if h:
-                    self.drag = dict(mode="cropresize", handle=h, box=box)
+                    self.drag = dict(mode="boxresize", attr=attr, handle=h, box=box)
                     return
                 if box[0] <= x <= box[2] and box[1] <= y <= box[3]:
-                    self.drag = dict(mode="cropmove", start=(x, y), box=box)
+                    self.drag = dict(mode="boxmove", attr=attr, start=(x, y), box=box)
                     return
-            self.crop = None
-            self.drag = dict(mode="cropnew", start=(x, y))
+            setattr(self, attr, None)
+            self.drag = dict(mode="boxnew", attr=attr, start=(x, y))
             self._update_crop_btn()
             self.touch()
             return
@@ -2820,21 +3111,24 @@ class Editor(Gtk.Window):
                 if shift:
                     x, y = snap_angle(it.x0, it.y0, x, y)
                 it.x1, it.y1 = x, y
-        elif mode == "cropnew":
-            x, y = self._clamp(x, y)
-            sx, sy = d["start"]
-            self.crop = [min(sx, x), min(sy, y), max(sx, x), max(sy, y)]
-        elif mode == "cropresize":
-            x, y = self._clamp(x, y)
-            self.crop = list(resize_box(d["box"], d["handle"], x, y))
-        elif mode == "cropmove":
-            l, t, r, b = d["box"]
-            dx = max(-l, min(self.iw - r, x - d["start"][0]))
-            dy = max(-t, min(self.ih - b, y - d["start"][1]))
-            self.crop = [l + dx, t + dy, r + dx, b + dy]
-        if self.crop and mode.startswith("crop"):
+        elif mode in ("boxnew", "boxresize", "boxmove"):
+            attr = d["attr"]
+            if mode == "boxnew":
+                x, y = self._clamp(x, y)
+                sx, sy = d["start"]
+                box = [min(sx, x), min(sy, y), max(sx, x), max(sy, y)]
+            elif mode == "boxresize":
+                x, y = self._clamp(x, y)
+                box = list(resize_box(d["box"], d["handle"], x, y))
+            else:
+                l, t, r, b = d["box"]
+                dx = max(-l, min(self.iw - r, x - d["start"][0]))
+                dy = max(-t, min(self.ih - b, y - d["start"][1]))
+                box = [l + dx, t + dy, r + dx, b + dy]
+            setattr(self, attr, box)
             self.pos_label.set_text(
-                "Zuschnitt: %d × %d px" % (self.crop[2] - self.crop[0], self.crop[3] - self.crop[1])
+                "%s: %d × %d px"
+                % ("Zuschnitt" if attr == "crop" else "Auswahl", box[2] - box[0], box[3] - box[1])
             )
         self.touch()
 
@@ -2863,9 +3157,10 @@ class Editor(Gtk.Window):
                     it.x0, it.y0, it.x1, it.y1 = l, t, r, b
                 self.selected = it
                 self._sync_widgets()
-        elif d["mode"].startswith("crop"):
-            if self.crop and (self.crop[2] - self.crop[0] < 4 or self.crop[3] - self.crop[1] < 4):
-                self.crop = None
+        elif d["mode"].startswith("box"):
+            box = getattr(self, d["attr"])
+            if box and (box[2] - box[0] < 4 or box[3] - box[1] < 4):
+                setattr(self, d["attr"], None)
             self._update_crop_btn()
         self.pos_label.set_text("%d × %d px" % (self.iw, self.ih))
         self.touch()
@@ -2975,13 +3270,20 @@ class Editor(Gtk.Window):
             else:
                 draw_box_frame(cr, (l, t, r, b), z)
 
-        if self.crop:
-            l, t, r, b = self.crop
+        for attr in ("crop", "mark"):
+            box = getattr(self, attr)
+            if not box:
+                continue
+            l, t, r, b = box
             cr.save()
-            cr.set_source_rgba(0, 0, 0, 0.55)
-            cr.rectangle(0, 0, self.iw, self.ih)
-            cr.rectangle(l, t, r - l, b - t)
-            cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+            if attr == "crop":  # Zuschnitt: Rest abdunkeln
+                cr.set_source_rgba(0, 0, 0, 0.55)
+                cr.rectangle(0, 0, self.iw, self.ih)
+                cr.rectangle(l, t, r - l, b - t)
+                cr.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+            else:  # Markierung: Bereich leicht blau tönen
+                cr.set_source_rgba(0.2, 0.5, 1.0, 0.15)
+                cr.rectangle(l, t, r - l, b - t)
             cr.fill()
             cr.restore()
             draw_box_frame(cr, (l, t, r, b), z)
@@ -3040,8 +3342,13 @@ class Editor(Gtk.Window):
         if typing:
             return False
 
-        if ev.keyval == Gdk.KEY_Escape:
+        if ev.keyval == Gdk.KEY_Escape and self.tool == "mark" and self.mark:
+            self.mark = None
+            self.pos_label.set_text("%d × %d px" % (self.iw, self.ih))
+            self.touch()
+        elif ev.keyval == Gdk.KEY_Escape:
             self.crop = None
+            self.mark = None
             self.selected = None
             self._update_crop_btn()
             self.set_tool("select")
@@ -3152,10 +3459,46 @@ class Editor(Gtk.Window):
             "(Umschalt = frei verzerren)." % (w, h)
         )
 
+    def _mark_box(self):
+        """Markierter Bereich als ganze Pixel (l, t, r, b) innerhalb des Bildes, sonst None."""
+        if not self.mark:
+            return None
+        l, t, r, b = (int(round(v)) for v in self.mark)
+        l, t = max(0, l), max(0, t)
+        r, b = min(self.iw, r), min(self.ih, b)
+        return (l, t, r, b) if r - l >= 1 and b - t >= 1 else None
+
+    def start_pick(self, on_pick, on_cancel):
+        """Pipette starten: der nächste Klick ins Bild liefert die Farbe."""
+        if self.empty:
+            self.say("Noch kein Bild vorhanden: Pipette braucht ein Bild.")
+            on_cancel()
+            return
+        self.pick = (on_pick, on_cancel)
+        win = self.canvas.get_window()
+        if win is not None:
+            win.set_cursor(Gdk.Cursor.new_from_name(Gdk.Display.get_default(), "crosshair"))
+        self.say("Pipette: Klick ins Bild übernimmt die Farbe, Rechtsklick bricht ab.")
+
+    def cancel_pick(self):
+        if self.pick is not None:
+            self.pick = None
+            self._update_cursor()
+
     def copy_clipboard(self, *_a):
         if self._need_image():
             return
-        pb = self.render()
+        region = self._mark_box()
+        if region:  # markierter Bereich statt ganzem Bild
+            l, t, r, b = region
+            pb = Gdk.pixbuf_get_from_surface(self.get_comp(), l, t, r - l, b - t)
+            what = "Auswahl"
+        else:
+            pb = self.render()
+            what = "Bild"
+        if pb is None:
+            self.error("Kopieren fehlgeschlagen.")
+            return
         if shutil.which("xclip"):
             ok, buf = pb.save_to_bufferv("png", [], [])
             try:
@@ -3179,7 +3522,10 @@ class Editor(Gtk.Window):
             cb.set_image(pb)
             cb.store()
             self.gtk_clip_used = True
-        self.say("In die Zwischenablage kopiert (%d × %d px)." % (self.iw, self.ih))
+        self.say(
+            "%s in die Zwischenablage kopiert (%d × %d px)."
+            % (what, pb.get_width(), pb.get_height())
+        )
 
     def _write(self, path):
         if self._need_image():
@@ -3336,6 +3682,7 @@ class Editor(Gtk.Window):
         self.selected = None
         self.drag = None
         self.crop = None
+        self.mark = None
         self.dirty = False
         self.empty = False
         self._update_empty_state()
@@ -3360,6 +3707,7 @@ class Editor(Gtk.Window):
 
     def _update_empty_state(self):
         on = not self.empty
+        self._refresh_layers()
         for w in [
             self.btn_save,
             self.btn_saveas,
