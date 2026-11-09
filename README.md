@@ -11,8 +11,8 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
+<img width="1040" height="708" alt="Screenshot_2026-11-09_23-24-17" src="https://github.com/user-attachments/assets/7bc94596-0d50-47b1-8dd1-5f467461bde3" />
 
-<img width="980" height="673" alt="Screenshot_2026-11-06_22-14-31" src="https://github.com/user-attachments/assets/bfcfb90d-620e-49ab-bbe0-c217987790aa" />
 
 
 
@@ -27,9 +27,12 @@ Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, 
 **Bilder aus der Zwischenablage einfügen** 
 Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt)
 **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
+**Ebenen-Übersicht** (rechts): Ebene 1 ist der Screenshot, jedes Objekt (Rahmen, Text, Nummerierung, Verwischen, eingefügtes Bild …) kommt als neue Ebene darüber, die neueste steht oben, z. B. „Ebene 3: Rechteck“. Ein Klick auf eine Ebene wählt das Objekt im Bild aus (und umgekehrt).
+**Pipette:** Jeder Farbbutton öffnet „Wählen Sie eine Farbe“ mit einer Pipette. Klick auf die Pipette, dann ins Bild: die Farbe wird übernommen (Transparenz bleibt), Rechtsklick bricht ab. So lässt sich z. B. Text in einer Bildfarbe weiterschreiben.
 **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.  
 
-<img width="1321" height="957" alt="Screenshot_2026-11-06_22-31-21" src="https://github.com/user-attachments/assets/753d1d9c-0dc1-4934-94ed-ff38b98ea5dd" />
+<img width="1727" height="948" alt="Screenshot_2026-11-09_23-23-16" src="https://github.com/user-attachments/assets/269f134e-5432-46ba-aea6-c8d7d309136f" />
+
 
 
 
@@ -87,10 +90,12 @@ screenshot_tool.py
   
 ## Bedienung  
   
-| Werkzeug / Taste(n) | Funktion / Beschreibung |
+| Werkzeug (Taste) | Funktion |
 |---|---|
 | Kamera (Strg+N) | Neuer Screenshot: Editor verschwindet, Lupenauswahl, Editor kommt zurück |
+| Einfügen (Strg+V) | Bild aus der Zwischenablage (Screenshot, kopiertes Bild, kopierte Bilddatei) wird als eigenes Objekt in die Bildmitte gesetzt und ist sofort ausgewählt: ziehen = verschieben, Eckgriffe = skalieren (Seitenverhältnis bleibt, **Umschalt** = frei verzerren), Pfeiltasten, Entf, Rückgängig. Transparenz bleibt erhalten; zu große Bilder werden auf die Leinwand eingepasst. Im leeren Editor wird das Bild zur Arbeitsfläche |
 | Auswahl (V) | Objekt anklicken, ziehen = verschieben, 8 Griffe = Größe ändern |
+| Markieren (M) | Rechteck im Bild aufziehen (verschiebbar, Griffe ändern die Größe, Esc hebt auf). **Strg+C** kopiert dann nur diesen Bereich (samt Zeichnungen), **Strg+V** fügt ihn als verschiebbares Bild wieder ein. Ohne Markierung kopiert Strg+C das ganze Bild |
 | Rechteck (R) / Ellipse (E) | Rahmenfarbe, Linienbreite 0–50, Fläche gefüllt oder transparent (Füllfarbe mit Transparenz); **Umschalt** = Quadrat/Kreis |
 | Linie (L) / Pfeil (A) | Ziehen: Start = Klick, Ende/Pfeilspitze = Loslassen; Farbe und Stärke frei; **Umschalt** = 45°-Raster; Enden nachträglich an Griffen verschiebbar |
 | Text (T) | Klick, Text eingeben (Enter = OK, Umschalt+Enter = Zeilenumbruch); Doppelklick = ändern; alle Systemschriften + Größe, **fett / kursiv / unterstrichen**, Textfarbe, optional Rahmen und Füllung wie beim Rechteck |
@@ -99,7 +104,7 @@ screenshot_tool.py
 | Schwärzen (S) | Immer deckende Fläche, Farbe wählbar |
 | Verwischen (B) | Verpixelt den Bereich (Mosaik, nicht rückrechenbar), Stärke = Blockgröße |
 | Zuschneiden (C) | Bereich aufziehen/anpassen, **Enter** übernimmt, Esc verwirft |
-| Resize (R) | Dialog mit Breite, Höhe und Maßstab in %: eine Kante oder den Prozentwert wählen, die andere passt das Tool automatisch an (Seitenverhältnis bleibt). Vergrößern und Verkleinern möglich (bis 100 Megapixel); alle Objekte werden mitskaliert, rückgängig machbar  |
+| Bild skalieren (Strg+R) | Dialog mit Breite, Höhe und Maßstab in %: eine Kante oder den Prozentwert wählen, die andere passt das Tool automatisch an (Seitenverhältnis bleibt). Vergrößern und Verkleinern möglich (bis 100 Megapixel); alle Objekte werden mitskaliert, rückgängig machbar |
 | Leinwand erweitern | Dialog: Rand links/oben/rechts/unten in px + Füllfarbe |
   
 **Tasten:** `V R E L A T N H S B C` Werkzeugwahl · `Strg+Z` / `Strg+Y` zurück/vor · `Entf` löschen · Pfeile bewegen Objekt (Umschalt = 10 px) · `Strg+Mausrad`, `Strg++/−`, `Strg+0` Zoom · `Esc` / Rechtsklick zurück zur Auswahl · `Strg+Q` schließen. Bei der Aufnahme: `Enter`/Leertaste Ecke setzen, `+`/`−` Lupen-Zoom, Rechtsklick Auswahl zurücksetzen, `Esc` Abbruch.
