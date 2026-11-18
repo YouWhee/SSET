@@ -612,6 +612,30 @@ def ic_mark(cr, c):
     cr.set_dash([])
 
 
+def ic_layer_up(cr, c):
+    """Ebene nach oben (Pfeil hoch)."""
+    _col(cr, c)
+    cr.set_line_width(2.2)
+    cr.move_to(12, 19)
+    cr.line_to(12, 6)
+    cr.move_to(6, 11.5)
+    cr.line_to(12, 5.5)
+    cr.line_to(18, 11.5)
+    cr.stroke()
+
+
+def ic_layer_down(cr, c):
+    """Ebene nach unten (Pfeil runter)."""
+    _col(cr, c)
+    cr.set_line_width(2.2)
+    cr.move_to(12, 5)
+    cr.line_to(12, 18)
+    cr.move_to(6, 12.5)
+    cr.line_to(12, 18.5)
+    cr.line_to(18, 12.5)
+    cr.stroke()
+
+
 def ic_pipette(cr, c):
     """Pipette: Farbe aus dem Bild übernehmen."""
     _col(cr, c)
@@ -1097,6 +1121,8 @@ ICONS = {
     "crop": ic_crop,
     "mark": ic_mark,
     "pipette": ic_pipette,
+    "layer_up": ic_layer_up,
+    "layer_down": ic_layer_down,
     "crop_ok": ic_crop_ok,
     "canvas": ic_canvas,
     "undo": ic_undo,
@@ -2404,6 +2430,21 @@ class Editor(Gtk.Window):
         title.set_margin_top(8)
         title.set_margin_bottom(6)
         panel.pack_start(title, False, False, 0)
+        self.btn_layer_up = self._icon_button(
+            "layer_up",
+            "Ausgewählte Ebene nach oben (Strg+Bild↑)",
+            lambda *a: self.move_selected_layer(1),
+        )
+        self.btn_layer_down = self._icon_button(
+            "layer_down",
+            "Ausgewählte Ebene nach unten (Strg+Bild↓)",
+            lambda *a: self.move_selected_layer(-1),
+        )
+        hint = Gtk.Label(label="Ebenen Reihenfolge ändern: ↑ ↓", xalign=0)
+        hint.set_margin_start(10)
+        hint.set_margin_bottom(4)
+        hint.get_style_context().add_class("dim-label")
+        panel.pack_start(hint, False, False, 0)
         self.layer_list = Gtk.ListBox()
         self.layer_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self.layer_list.set_can_focus(False)
@@ -2412,6 +2453,14 @@ class Editor(Gtk.Window):
         lsw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         lsw.add(self.layer_list)
         panel.pack_start(lsw, True, True, 0)
+        lbtns = Gtk.Box(spacing=4)
+        lbtns.set_margin_start(6)
+        lbtns.set_margin_end(6)
+        lbtns.set_margin_top(4)
+        lbtns.set_margin_bottom(6)
+        lbtns.pack_start(self.btn_layer_up, False, False, 0)
+        lbtns.pack_start(self.btn_layer_down, False, False, 0)
+        panel.pack_start(lbtns, False, False, 0)
         body.pack_start(panel, False, False, 0)
 
         # Statuszeile
@@ -2602,7 +2651,10 @@ class Editor(Gtk.Window):
     def _refresh_layers(self):
         """Ebenenliste neu aufbauen, aber nur wenn sich Objekte, Namen oder Auswahl ändern."""
         lst = getattr(self, "layer_list", None)
-        if lst is None or self._layers_busy:
+        if lst is None:
+            return
+        self._update_layer_buttons()
+        if self._layers_busy:
             return
         rows = []
         if not self.empty:
@@ -2639,6 +2691,42 @@ class Editor(Gtk.Window):
             lst.show_all()
         finally:
             self._layers_busy = False
+
+    def _item_index(self, it):
+        for i, x in enumerate(self.items):
+            if x is it:
+                return i
+        return -1
+
+    def _update_layer_buttons(self):
+        i = self._item_index(self.selected) if self.selected is not None else -1
+        self.btn_layer_up.set_sensitive(0 <= i < len(self.items) - 1)
+        self.btn_layer_down.set_sensitive(i > 0)
+
+    def move_layer(self, src, dst):
+        """Objekt src (Index in items) an die Stelle dst setzen; dst < 0 = ganz nach unten.
+
+        Höherer Index = weiter oben. Das Objekt übernimmt die Position von dst, die übrigen
+        rücken nach. Rückgängig-fähig.
+        """
+        n = len(self.items)
+        dst = 0 if dst < 0 else min(dst, n - 1)
+        if not 0 <= src < n or src == dst:
+            return False
+        self.push_undo()
+        self.items.insert(dst, self.items.pop(src))
+        self.touch()
+        return True
+
+    def move_selected_layer(self, step):
+        """Ausgewählte Ebene um eine Stelle nach oben (+1) oder unten (-1) schieben."""
+        if self.empty or self.selected is None:
+            return
+        i = self._item_index(self.selected)
+        if i < 0 or not 0 <= i + step < len(self.items):
+            return
+        self.move_layer(i, i + step)
+        self.say("Ebene verschoben: jetzt Ebene %d." % (i + step + 2))
 
     def _on_layer_selected(self, _lb, row):
         """Klick auf eine Ebene wählt das Objekt im Bild aus."""
@@ -3319,6 +3407,10 @@ class Editor(Gtk.Window):
                 self.paste_image()
             elif key == Gdk.KEY_r and not typing:
                 self.resize_image()
+            elif ev.keyval == Gdk.KEY_Page_Up and not typing:
+                self.move_selected_layer(1)
+            elif ev.keyval == Gdk.KEY_Page_Down and not typing:
+                self.move_selected_layer(-1)
             elif key == Gdk.KEY_s:
                 (self.save_as if shift else self.quick_save)()
             elif key == Gdk.KEY_n:
