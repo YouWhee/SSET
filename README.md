@@ -24,9 +24,8 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 - **Pipette:** Jeder Farbbutton öffnet „Wählen Sie eine Farbe“ mit einer Pipette. Klick auf die Pipette, dann ins Bild: die Farbe wird übernommen (Transparenz bleibt), Rechtsklick bricht ab. So lässt sich z. B. Text in einer Bildfarbe weiterschreiben.
 - **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen wie Farben und Schriftart über einen Neustart hinaus.  
   
-<img width="1727" height="948" alt="Screenshot_2026-11-09_23-23-16" src="https://github.com/user-attachments/assets/269f134e-5432-46ba-aea6-c8d7d309136f" />
 
-
+<img width="1361" height="851" alt="Screenshot_2026-11-18_14-33-43" src="https://github.com/user-attachments/assets/92ad2596-dc87-4876-85d6-f94af3af0406" />
 
 
 ## Installation und Deinstallation
