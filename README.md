@@ -18,22 +18,12 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 
 ## Was kann das Programm?  
 
-**Aufnahme**   
-Bildschirm wird eingefroren   
-**Fadenkreuz + Lupe**   
-(15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster (`--window`).  
-**Editor**   
-Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, Bild skalieren, Leinwand erweitern. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).  
-**Bilder aus der Zwischenablage einfügen**   
-Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt)  
-**Eigenes Format `.sset`:**  
-Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.  
-**Ebenen-Übersicht**  
-(rechts): Ebene 1 ist der Screenshot, jedes Objekt (Rahmen, Text, Nummerierung, Verwischen, eingefügtes Bild …) kommt als neue Ebene darüber, die neueste steht oben, z. B. „Ebene 3: Rechteck“. Ein Klick auf eine Ebene wählt das Objekt im Bild aus (und umgekehrt).  
-**Pipette:**  
-Jeder Farbbutton öffnet „Wählen Sie eine Farbe“ mit einer Pipette. Klick auf die Pipette, dann ins Bild: die Farbe wird übernommen (Transparenz bleibt), Rechtsklick bricht ab. So lässt sich z. B. Text in einer Bildfarbe weiterschreiben.  
-**Merkt sich**  
-die zuletzt gewählten Werkzeug-Einstellungen.  
+- **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster samt Titelleiste und Rahmen (`--window`).
+- **Editor:** Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, **Bild skalieren**, Leinwand erweitern, **Bilder aus der Zwischenablage einfügen**. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
+- **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
+- **Ebenen-Übersicht** (rechts): Ebene 1 ist der Screenshot, jedes Objekt (Rahmen, Text, Nummerierung, Verwischen, eingefügtes Bild …) kommt als neue Ebene darüber, die neueste steht oben, z. B. „Ebene 3: Rechteck“. Ein Klick auf eine Ebene wählt das Objekt im Bild aus (und umgekehrt). **Reihenfolge ändern:** Ebene auswählen und mit den Pfeil-Buttons unter der Liste (↑ ↓) bzw. `Strg+Bild↑` / `Strg+Bild↓` eine Stelle verschieben. Ebene 1 (Screenshot) bleibt immer unten; alles ist rückgängig machbar und wird in der `.sset` in dieser Reihenfolge gespeichert.
+- **Pipette:** Jeder Farbbutton öffnet „Wählen Sie eine Farbe“ mit einer Pipette. Klick auf die Pipette, dann ins Bild: die Farbe wird übernommen (Transparenz bleibt), Rechtsklick bricht ab. So lässt sich z. B. Text in einer Bildfarbe weiterschreiben.
+- **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.
   
 <img width="1727" height="948" alt="Screenshot_2026-11-09_23-23-16" src="https://github.com/user-attachments/assets/269f134e-5432-46ba-aea6-c8d7d309136f" />
 
