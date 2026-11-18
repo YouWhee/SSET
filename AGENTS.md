@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Screenshot-Tool (ScreenShotEditorTool): Python/GTK3-Programm für Linux (X11) mit Aufnahme per Fadenkreuz + Lupe und einem Editor im Stil von Greenshot. Alles steckt in **einer Datei**: `screenshot_tool.py`. Doku für Nutzer: `README.md` (Deutsch). App-Icon: `screenshot-tool.svg`.
+Screenshot-Tool (ScreenShotEditorTool): Python/GTK3-Programm für Linux (X11) mit Aufnahme per Fadenkreuz + Lupe und einem Editor. Alles steckt in **einer Datei**: `screenshot_tool.py`. Doku für Nutzer: `README.md` (Deutsch). App-Icon: `screenshot-tool.svg`.
 
 ## Projektüberblick
 - Stack: Python 3, PyGObject (Gtk 3, Gdk, GdkPixbuf, Pango, PangoCairo), pycairo. Nur X11, kein Wayland.
@@ -23,6 +23,10 @@ Screenshot-Tool (ScreenShotEditorTool): Python/GTK3-Programm für Linux (X11) mi
 - Zwischenablage schreiben: `xclip` (bleibt nach Programmende), sonst `Gtk.Clipboard`.
 - Bild skalieren (`resize_image`): skaliert `self.surface` per GdkPixbuf (HYPER beim Verkleinern, BILINEAR beim Vergrößern) und alle Items per `Item.scale(fx, fy)`; Seitenverhältnis über `size_for_width`/`size_for_height`.
 - Werkzeugleiste in drei Zeilen: Zeile 1 Kamera, Öffnen, Speichern (3), Kopieren/Einfügen, Zurück/Vor, ganz rechts Schließen; Zeile 2 Werkzeuge (Resize nach Crop), Löschen, Zoom; Zeile 3 Eigenschaften. Ziel: schmales Fenster auch auf kleinen Auflösungen. Neue Buttons dort einsortieren und in `_update_empty_state` berücksichtigen.
+- Markieren (`self.mark`, Werkzeug `mark`, Taste M): Rahmen wie beim Zuschnitt (`boxnew/boxresize/boxmove` mit `d["attr"]`); `copy_clipboard` kopiert `_mark_box()` statt des ganzen Bildes. `self.mark` wird bei Dokument-/Größenänderungen und Werkzeugwechsel zurückgesetzt.
+- Farbwahl: `ColorPickButton` (eigener Dialog „Wählen Sie eine Farbe", nicht modal) mit Pipette; `Editor.start_pick`/`cancel_pick`, Pixel über `pixel_rgb(self.get_comp(), x, y)`. Nur der Farbbutton im Dialog „Leinwand erweitern“ ist ein normaler `Gtk.ColorButton` (modal, Pipette nicht möglich).
+- Ebenen-Panel rechts (`layer_list`, `_refresh_layers`, `_on_layer_selected`, `layer_label`): Ebene 1 = Screenshot, Objekt `items[i]` = Ebene i+2, neueste oben. Neuaufbau nur bei geänderter Signatur (Objekte, Namen, Auswahl), aus `touch()`/`_sync_widgets()`. Neue Objektarten brauchen einen Eintrag in `LAYER_NAMES` (und ggf. `LAYER_ICONS`).
+- Ebenen umsortieren: `items`-Reihenfolge = Zeichenreihenfolge (höherer Index = oben). `move_layer(src, dst)` (mit `push_undo`), `move_selected_layer(step)` (Drag & Drop an den Zeilen wurde ausprobiert und funktioniert nicht, nicht wieder einbauen ohne Test auf echtem Desktop), Tasten Strg+Bild↑/↓.
 - Der Editor blendet sich für Aufnahmen aus (`HIDE_DELAY_MS`) und kommt danach zurück.
 
 ## `.sset`-Format (ZIP)
