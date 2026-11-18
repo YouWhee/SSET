@@ -6,8 +6,7 @@
 </div>
 
 
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript und eine Konfigurationsdatei. Entwickelt für Linux Mint 22.3 (Zena).  
-(getestet mit Cinnamon und Xfce).  
+Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, keine weitere Installation nötig. Entwickelt für Linux Mint 22.3 (Zena). (getestet mit Cinnamon und Xfce).    
 
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
@@ -16,36 +15,37 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 
 
 
-## Was kann das Programm?  
+## Was kann das Programm?
 
 - **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster samt Titelleiste und Rahmen (`--window`).
 - **Editor:** Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, **Bild skalieren**, Leinwand erweitern, **Bilder aus der Zwischenablage einfügen**. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
 - **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
 - **Ebenen-Übersicht** (rechts): Ebene 1 ist der Screenshot, jedes Objekt (Rahmen, Text, Nummerierung, Verwischen, eingefügtes Bild …) kommt als neue Ebene darüber, die neueste steht oben, z. B. „Ebene 3: Rechteck“. Ein Klick auf eine Ebene wählt das Objekt im Bild aus (und umgekehrt). **Reihenfolge ändern:** Ebene auswählen und mit den Pfeil-Buttons unter der Liste (↑ ↓) bzw. `Strg+Bild↑` / `Strg+Bild↓` eine Stelle verschieben. Ebene 1 (Screenshot) bleibt immer unten; alles ist rückgängig machbar und wird in der `.sset` in dieser Reihenfolge gespeichert.
 - **Pipette:** Jeder Farbbutton öffnet „Wählen Sie eine Farbe“ mit einer Pipette. Klick auf die Pipette, dann ins Bild: die Farbe wird übernommen (Transparenz bleibt), Rechtsklick bricht ab. So lässt sich z. B. Text in einer Bildfarbe weiterschreiben.
-- **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen.
+- **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen wie Farben und Schriftart über einen Neustart hinaus.  
   
 <img width="1727" height="948" alt="Screenshot_2026-11-09_23-23-16" src="https://github.com/user-attachments/assets/269f134e-5432-46ba-aea6-c8d7d309136f" />
 
 
 
 
-## Installation und Deinstallation  
-  
+## Installation und Deinstallation
+
 ```bash
 sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0     # nötig
-sudo apt install xclip xdotool libnotify-bin                    # optional
-sudo chmod +x screenshot_tool.py 
+sudo apt install xclip libnotify-bin xdotool x11-utils           # optional
 python3 screenshot_tool.py              # sofort Aufnahme, danach Editor
 python3 screenshot_tool.py --install    # optional: Menüeintrag, Programm-Icon, .sset-Dateityp (nur ~/.local/share)
 python3 screenshot_tool.py --uninstall  # entfernt Menüeintrag, Icons, Dateityp wieder
-```
-**Vollständig entfernen:**   
-zusätzlich zum Skript `~/.config/screenshot_tool/` löschen.  
-(Screenshots bleiben unberührt). 
+```  
+Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
+
+**Vollständiges entfernen:**  
+zusätzlich zum Skript den Ordner `~/.config/screenshot_tool/` löschen (Screenshots bleiben unberührt). 
 
 **Abhängigkeiten:**  
-Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *Optional:* `xclip` (Zwischenablage bleibt nach Programmende erhalten; ohne xclip nur, solange das Tool läuft), `xdotool` (`--window`), `libnotify-bin` (Benachrichtigung). **Nur X11, kein Wayland.**
+Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *Optional:* `xclip` (Zwischenablage bleibt nach Programmende erhalten; ohne xclip nur, solange das Tool läuft), `libnotify-bin` (Benachrichtigung), `xdotool` + `x11-utils` (nur Rückfall für `--window`, falls der Fenstermanager das aktive Fenster nicht meldet). **Nur X11, kein Wayland.**  
+
 
 ## Start-Optionen
 Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
@@ -82,14 +82,16 @@ screenshot_tool.py
   # Screenshot-Tool verzichtet auf die Nutzung der Zwischenablage, Bild wird nur im Editor bearbeitet und kann dort gespeichert werden. 
 ```
   
-## Bedienung  
-  
+## Bedienung
+
+**Werkzeugleiste:** *Zeile 1:* Kamera · Öffnen · Speichern / Speichern unter / Bearbeitbar speichern · Kopieren / Einfügen · Zurück / Vor · ganz rechts Schließen. *Zeile 2:* alle Werkzeuge bis Zuschneiden, Zuschnitt übernehmen, Skalieren, Leinwand erweitern · Löschen · Zoom (+, 100 %, −). *Zeile 3:* Eigenschaften des Werkzeugs (Farbe, Breite, Füllung, Schrift …). Rechts neben dem Bild: die Ebenen-Übersicht.
+
 | Werkzeug (Taste) | Funktion |
 |---|---|
 | Kamera (Strg+N) | Neuer Screenshot: Editor verschwindet, Lupenauswahl, Editor kommt zurück |
 | Einfügen (Strg+V) | Bild aus der Zwischenablage (Screenshot, kopiertes Bild, kopierte Bilddatei) wird als eigenes Objekt in die Bildmitte gesetzt und ist sofort ausgewählt: ziehen = verschieben, Eckgriffe = skalieren (Seitenverhältnis bleibt, **Umschalt** = frei verzerren), Pfeiltasten, Entf, Rückgängig. Transparenz bleibt erhalten; zu große Bilder werden auf die Leinwand eingepasst. Im leeren Editor wird das Bild zur Arbeitsfläche |
 | Auswahl (V) | Objekt anklicken, ziehen = verschieben, 8 Griffe = Größe ändern |
-| Markieren (M) | Rechteck im Bild aufziehen (verschiebbar, Griffe ändern die Größe, Esc hebt auf). **Strg+C** kopiert dann nur diesen Bereich (samt Zeichnungen), **Strg+V** fügt ihn als verschiebbares Bild wieder ein. Ohne Markierung kopiert Strg+C das ganze Bild |
+| Markieren (M) | Rechteck im Bild aufziehen (verschiebbar, Griffe ändern die Größe, Esc hebt auf). **Strg+C** kopiert dann nur diesen Bereich (samt Zeichnungen), **Strg+V** fügt ihn als verschiebbares Bild (neue Ebene) wieder ein. Ohne Markierung kopiert Strg+C das ganze Bild |
 | Rechteck (R) / Ellipse (E) | Rahmenfarbe, Linienbreite 0–50, Fläche gefüllt oder transparent (Füllfarbe mit Transparenz); **Umschalt** = Quadrat/Kreis |
 | Linie (L) / Pfeil (A) | Ziehen: Start = Klick, Ende/Pfeilspitze = Loslassen; Farbe und Stärke frei; **Umschalt** = 45°-Raster; Enden nachträglich an Griffen verschiebbar |
 | Text (T) | Klick, Text eingeben (Enter = OK, Umschalt+Enter = Zeilenumbruch); Doppelklick = ändern; alle Systemschriften + Größe, **fett / kursiv / unterstrichen**, Textfarbe, optional Rahmen und Füllung wie beim Rechteck |
@@ -100,20 +102,19 @@ screenshot_tool.py
 | Zuschneiden (C) | Bereich aufziehen/anpassen, **Enter** übernimmt, Esc verwirft |
 | Bild skalieren (Strg+R) | Dialog mit Breite, Höhe und Maßstab in %: eine Kante oder den Prozentwert wählen, die andere passt das Tool automatisch an (Seitenverhältnis bleibt). Vergrößern und Verkleinern möglich (bis 100 Megapixel); alle Objekte werden mitskaliert, rückgängig machbar |
 | Leinwand erweitern | Dialog: Rand links/oben/rechts/unten in px + Füllfarbe |
-  
-**Tasten:** `V R E L A T N H S B C` Werkzeugwahl · `Strg+Z` / `Strg+Y` zurück/vor · `Entf` löschen · Pfeile bewegen Objekt (Umschalt = 10 px) · `Strg+Mausrad`, `Strg++/−`, `Strg+0` Zoom · `Esc` / Rechtsklick zurück zur Auswahl · `Strg+Q` schließen. Bei der Aufnahme: `Enter`/Leertaste Ecke setzen, `+`/`−` Lupen-Zoom, Rechtsklick Auswahl zurücksetzen, `Esc` Abbruch.
-  
-## Öffnen / Speichern / Copy & Paste 
-  
+
+**Tasten:** `V M R E L A T N H S B C` Werkzeugwahl · `Strg+V` Bild einfügen · `Strg+R` Bild skalieren · `Strg+Z` / `Strg+Y` zurück/vor · `Entf` löschen · Pfeile bewegen Objekt (Umschalt = 10 px) · `Strg+Mausrad`, `Strg++/−`, `Strg+0` Zoom · `Esc` / Rechtsklick zurück zur Auswahl · `Strg+Q` schließen. Bei der Aufnahme: `Enter`/Leertaste Ecke setzen, `+`/`−` Lupen-Zoom, Rechtsklick Auswahl zurücksetzen, `Esc` Abbruch.
+
+## Speichern
+
 | Schaltfläche (Taste) | Ergebnis |
 |---|---|
 | Öffnen (Strg+O) | `.sset`, PNG, JPEG, BMP in den Editor laden |
-| Speichern (Strg+S) | PNG nach `~/Bilder/Screenshots/Screenshot_JJJJ-MM-TT_HH-MM-SS.png` (XDG-Bilderordner, mit `--dir` änderbar) |
+| Speichern (Strg+S) | PNG nach `~/Bilder/Screenshots/Screenshot_JJJJ-MM-TT_HH-MM-SS.png`  (XDG-Bilderordner, mit `--dir` änderbar) |
 | Speichern unter (Strg+Umschalt+S) | Beliebiger Pfad als PNG, JPEG (Qualität 95), BMP oder `.sset` |
 | Bearbeitbar speichern (Strg+E) | `.sset` – PNG + alle Bearbeitungen |
-| Kopieren (Strg+C) | Fertiges Bild in die Zwischenablage |
-| Einfügen (Strg+V) | Bildinhalte aus der  Zwischenablage einfügen|
-  
+| Kopieren (Strg+C) | Markierten Bereich, sonst das fertige Bild in die Zwischenablage |
+
 **Persönliche Konfiguration:** `~/.config/screenshot_tool/settings.json` (bzw. `$XDG_CONFIG_HOME`), sofort bei jeder Änderung geschrieben. Gespeichert pro Werkzeug: Farbe, Linienbreite, Füllung, Füllfarbe, Schriftart/-größe, Verwischstärke; dazu zuletzt gewähltes Werkzeug, Leinwand-Füllfarbe und letzter Speicherordner. **Zurücksetzen:** Kreispfeil-Symbol in der zweiten Leiste (mit Rückfrage) oder Datei löschen. Bereits gezeichnete Objekte bleiben unverändert.
 
 ## Das Format `.sset`
@@ -128,10 +129,7 @@ Eine `.sset`-Datei ist ein **ZIP-Container** (zur Not in `.zip` umbenennen):
 | `images/N.png` | Eingefügte Bilder (ab Version 3), in `items.json` referenziert |
 | `manifest.json` | Format, Version (aktuell 3), Größe, Anzahl Objekte, Zeitstempel |
 
-Beim Öffnen (Strg+O, `screenshot_tool.py datei.sset` oder Doppelklick nach `--install`) sind **alle Rechtecke, Texte, Schwärzungen und Verwischungen wieder frei editierbar**; Verwischen wird neu aus dem Ausgangsbild berechnet. 
-
-### Achtung Datenschutz: 
-`base.png` enthält das *unbearbeitete* Original – geschwärzte oder verwischte Inhalte sind in der `.sset` also noch lesbar. Zum Weitergeben nur das normale PNG (oder `preview.png`) verwenden. Fehlt eine Schrift auf dem Zielrechner, nutzt das System eine Ersatzschrift. Dateien werden beim Laden geprüft; Dateien aus einer neueren Formatversion lehnt das Tool ab; ältere (Version 1 und 2) lassen sich weiterhin öffnen.
+Beim Öffnen (Strg+O, `screenshot_tool.py datei.sset` oder Doppelklick nach `--install`) sind **alle Rechtecke, Texte, eingefügten Bilder, Schwärzungen und Verwischungen wieder frei editierbar**; Verwischen wird neu aus dem Ausgangsbild berechnet. **Achtung Datenschutz:** `base.png` enthält das *unbearbeitete* Original – geschwärzte oder verwischte Inhalte sind in der `.sset` also noch lesbar. Zum Weitergeben nur das normale PNG (oder `preview.png`) verwenden. Fehlt eine Schrift auf dem Zielrechner, nutzt das System eine Ersatzschrift. Dateien werden beim Laden geprüft; Dateien aus einer neueren Formatversion lehnt das Tool ab; ältere (Version 1 und 2) lassen sich weiterhin öffnen.  
 
 
 # AI Disclosure
