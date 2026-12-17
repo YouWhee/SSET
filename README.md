@@ -17,12 +17,16 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 
 ## Was kann das Programm?
 
-- **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (15×15 Pixel, 12-fach) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster samt Titelleiste und Rahmen (`--window`).
+- **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (Zoomstufen 2×, 5×, 10×, 12×; Standard = 12×, Vorschau 15×15 Pixel; Zoomstufe durch Mausscollrad oder +/- Tasten änderbar) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster samt Titelleiste und Rahmen (`--window`).  
+
+<img width="820" height="414" alt="output" src="https://github.com/user-attachments/assets/424c771a-c5b9-4047-9101-3f4424548027" />
+
+
 - **Editor:** Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, **Bild skalieren**, Leinwand erweitern, **Bilder aus der Zwischenablage einfügen**. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
 - **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
 - **Ebenen-Übersicht** (rechts): Ebene 1 ist der Screenshot, jedes Objekt (Rahmen, Text, Nummerierung, Verwischen, eingefügtes Bild …) kommt als neue Ebene darüber, die neueste steht oben, z. B. „Ebene 3: Rechteck“. Ein Klick auf eine Ebene wählt das Objekt im Bild aus (und umgekehrt). **Reihenfolge ändern:** Ebene auswählen und mit den Pfeil-Buttons unter der Liste (↑ ↓) bzw. `Strg+Bild↑` / `Strg+Bild↓` eine Stelle verschieben. Ebene 1 (Screenshot) bleibt immer unten; alles ist rückgängig machbar und wird in der `.sset` in dieser Reihenfolge gespeichert.
 - **Pipette:** Jeder Farbbutton öffnet „Wählen Sie eine Farbe“ mit einer Pipette. Klick auf die Pipette, dann ins Bild: die Farbe wird übernommen (Transparenz bleibt), Rechtsklick bricht ab. So lässt sich z. B. Text in einer Bildfarbe weiterschreiben.
-- **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen wie Farben und Schriftart über einen Neustart hinaus.  
+- **Merkt sich** die zuletzt gewählten Werkzeug-Einstellungen, Screenshot Zoomstufe, sowie Farben und Schriftart über einen Neustart hinaus.  
   
 
 <img width="1361" height="851" alt="Screenshot_2026-11-18_14-33-43" src="https://github.com/user-attachments/assets/92ad2596-dc87-4876-85d6-f94af3af0406" />
