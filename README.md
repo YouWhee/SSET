@@ -18,9 +18,9 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 ## Was kann das Programm?
 
 - **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (Zoomstufen 2×, 5×, 10×, 12×; Standard = 12×, Vorschau 15×15 Pixel; Zoomstufe durch Mausscollrad oder +/- Tasten änderbar) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster samt Titelleiste und Rahmen (`--window`).  
-
+<div align=center>
 <img width="820" height="414" alt="output" src="https://github.com/user-attachments/assets/424c771a-c5b9-4047-9101-3f4424548027" />
-
+</div>
 
 - **Editor:** Rechteck, Ellipse, Linie, Pfeil, Text (formatierbar), Nummerierung, Textmarker, Schwärzen, Verwischen, Zuschneiden, **Bild skalieren**, Leinwand erweitern, **Bilder aus der Zwischenablage einfügen**. Alle Objekte bleiben nachträglich auswählbar, verschiebbar, skalierbar und änderbar. Rückgängig/Wiederholen (100 Schritte, auch für Zuschnitt).
 - **Eigenes Format `.sset`:** Screenshot samt aller Bearbeitungen speichern und später weiterbearbeiten.
