@@ -19,7 +19,7 @@ Bedienung der Auswahl:
   Enter / Leertaste     Ecke setzen bzw. Auswahl bestätigen
   Rechtsklick           Auswahl zurücksetzen / abbrechen
   Esc                   Abbrechen
-  + / -                 Lupen-Zoom ändern
+  + / - / Mausrad       Lupen-Zoom: 2x, 5x, 10x, 12x (wird in der Konfiguration gespeichert)
 
 Bedienung des Editors (alle Funktionen auch per Symbolleiste, Tooltips beachten):
   V / R / E / T / H     Auswahl / Rechteck / Ellipse / Text / Textmarker
@@ -88,8 +88,23 @@ gi.require_version("GdkPixbuf", "2.0")
 import cairo  # noqa: E402
 from gi.repository import Gdk, GdkPixbuf, GLib, GObject, Gtk, Pango, PangoCairo  # noqa: E402
 
-GRID = 15  # Anzahl Quellpixel pro Seite in der Lupe (ungerade)
-ZOOM = 12  # Vergrößerung pro Pixel in der Lupe
+ZOOM = 12  # Standard-Vergrößerung pro Pixel in der Lupe
+LOUPE_ZOOMS = (2, 5, 10, 12)  # wählbare Zoomstufen der Lupe
+LOUPE_PX = 180  # Kantenlänge der Lupe auf dem Bildschirm (bei allen Stufen etwa gleich)
+
+
+def loupe_grid(zoom):
+    """Anzahl Quellpixel pro Seite in der Lupe (ungerade, damit ein Pixel in der Mitte liegt)."""
+    n = int(round(LOUPE_PX / float(zoom)))
+    return n if n % 2 else n + 1
+
+
+def next_loupe_zoom(zoom, step):
+    """Nächste (step > 0) bzw. vorherige (step < 0) Zoomstufe; an den Enden bleibt es stehen."""
+    i = LOUPE_ZOOMS.index(zoom) if zoom in LOUPE_ZOOMS else LOUPE_ZOOMS.index(ZOOM)
+    return LOUPE_ZOOMS[max(0, min(len(LOUPE_ZOOMS) - 1, i + (1 if step > 0 else -1)))]
+
+
 CROSS_GAP = 5  # Lücke im Fadenkreuz um den Zeiger
 LOUPE_OFFSET = 26  # Abstand der Lupe zum Zeiger
 HIDE_DELAY_MS = 400  # Wartezeit, bis der Editor vor einer neuen Aufnahme verschwunden ist
@@ -202,7 +217,8 @@ class Overlay(Gtk.Window):
         self.pixels = pixbuf.get_pixels()
         self.rowstride = pixbuf.get_rowstride()
         self.nch = pixbuf.get_n_channels()
-        self.zoom = ZOOM
+        self.zoom = load_loupe_zoom()
+        self.grid = loupe_grid(self.zoom)
 
         self.start = None  # (x, y) erste Ecke
         self.click_mode = False  # Klick-Klick-Modus aktiv
@@ -230,7 +246,9 @@ class Overlay(Gtk.Window):
             | Gdk.EventMask.BUTTON_PRESS_MASK
             | Gdk.EventMask.BUTTON_RELEASE_MASK
             | Gdk.EventMask.KEY_PRESS_MASK
+            | Gdk.EventMask.SCROLL_MASK
         )
+        self.connect("scroll-event", self.on_scroll)
         self.connect("draw", self.on_draw)
         self.connect("motion-notify-event", self.on_motion)
         self.connect("button-press-event", self.on_press)
@@ -356,11 +374,28 @@ class Overlay(Gtk.Window):
             else:
                 self.finish(self.rect())
         elif key in (Gdk.KEY_plus, Gdk.KEY_KP_Add):
-            self.zoom = min(32, self.zoom + 2)
-            self.queue_draw()
+            self.change_loupe_zoom(1)
         elif key in (Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
-            self.zoom = max(4, self.zoom - 2)
-            self.queue_draw()
+            self.change_loupe_zoom(-1)
+
+    def on_scroll(self, _w, ev):
+        """Mausrad: Lupen-Zoom ändern (hoch = stärker)."""
+        if ev.direction == Gdk.ScrollDirection.UP:
+            self.change_loupe_zoom(1)
+        elif ev.direction == Gdk.ScrollDirection.DOWN:
+            self.change_loupe_zoom(-1)
+        elif ev.direction == Gdk.ScrollDirection.SMOOTH and ev.delta_y:
+            self.change_loupe_zoom(1 if ev.delta_y < 0 else -1)
+
+    def change_loupe_zoom(self, step):
+        """Nächste Zoomstufe (2×, 5×, 10×, 12×) wählen und in der Konfiguration merken."""
+        z = next_loupe_zoom(self.zoom, step)
+        if z == self.zoom:
+            return
+        self.zoom = z
+        self.grid = loupe_grid(z)
+        update_settings(loupe_zoom=z)
+        self.queue_draw()
 
     # -- Zeichnen ---------------------------------------------------------
 
@@ -432,7 +467,8 @@ class Overlay(Gtk.Window):
 
     def draw_loupe(self, cr):
         z = self.zoom
-        size = GRID * z
+        grid = self.grid
+        size = grid * z
         info_h = 3 * 18 + 8
         total_h = size + info_h
 
@@ -447,7 +483,7 @@ class Overlay(Gtk.Window):
         mx = max(geo.x, mx)
         my = max(geo.y, my)
 
-        half = GRID // 2
+        half = grid // 2
         # Quellkoordinaten in Geräte-Pixeln
         spx = int(round(self.cx * self.scale))
         spy = int(round(self.cy * self.scale))
@@ -466,10 +502,10 @@ class Overlay(Gtk.Window):
         cr.paint()
         cr.restore()
 
-        # Pixelraster
+        # Pixelraster (erst ab 5-facher Vergrößerung sinnvoll)
         cr.set_line_width(1)
         cr.set_source_rgba(0, 0, 0, 0.18)
-        for i in range(1, GRID):
+        for i in range(1, grid if z >= 5 else 1):
             cr.move_to(mx + i * z + 0.5, my)
             cr.line_to(mx + i * z + 0.5, my + size)
             cr.move_to(mx, my + i * z + 0.5)
@@ -486,6 +522,23 @@ class Overlay(Gtk.Window):
         cr.rectangle(cx0 + 0.5, cy0 + 0.5, z - 1, z - 1)
         cr.stroke()
 
+        # Fadenkreuz (1 px) durch die Mitte des ausgewählten Pixels; Differenz-Modus kehrt die
+        # Farben darunter um, damit es auf jedem Hintergrund sichtbar bleibt
+        mid_x = math.floor(cx0 + z / 2.0) + 0.5
+        mid_y = math.floor(cy0 + z / 2.0) + 0.5
+        cr.save()
+        cr.rectangle(mx, my, size, size)
+        cr.clip()
+        cr.set_operator(cairo.OPERATOR_DIFFERENCE)
+        cr.set_source_rgb(1, 1, 1)
+        cr.set_line_width(1)
+        cr.move_to(mid_x, my)
+        cr.line_to(mid_x, my + size)
+        cr.move_to(mx, mid_y)
+        cr.line_to(mx + size, mid_y)
+        cr.stroke()
+        cr.restore()
+
         # Rahmen der Lupe
         cr.set_source_rgba(0.1, 0.8, 1.0, 1.0)
         cr.set_line_width(2)
@@ -495,7 +548,7 @@ class Overlay(Gtk.Window):
         # Infozeilen
         iy = my + size + 2
         rgb = self.pixel_rgb(spx, spy)
-        self.draw_text_box(cr, "X %d  Y %d" % (self.cx, self.cy), mx, iy)
+        self.draw_text_box(cr, "X %d  Y %d   Lupe %d×" % (self.cx, self.cy, z), mx, iy)
         sel = self.rect()
         if sel is not None:
             line2 = "Auswahl %d × %d" % (sel[2], sel[3])
@@ -1725,6 +1778,20 @@ def save_settings(data):
         os.replace(tmp, CONFIG_FILE)
     except OSError as exc:
         print("Einstellungen konnten nicht gespeichert werden: %s" % exc, file=sys.stderr)
+
+
+def update_settings(**values):
+    """Einzelne Einstellungen ändern, alle übrigen bleiben in der Datei erhalten."""
+    data = load_settings()
+    data.update(values)
+    save_settings(data)
+
+
+def load_loupe_zoom():
+    """Gespeicherte Zoomstufe der Lupe (2, 5, 10 oder 12), sonst Standard."""
+    z = load_settings().get("loupe_zoom")
+    ok = isinstance(z, int) and not isinstance(z, bool) and z in LOUPE_ZOOMS
+    return z if ok else ZOOM
 
 
 def reset_settings_file():
@@ -3850,14 +3917,12 @@ class Editor(Gtk.Window):
     # -- Einstellungen ----------------------------------------------------------
 
     def persist_settings(self):
-        save_settings(
-            {
-                "version": 1,
-                "styles": self.styles,
-                "tool": self.tool,
-                "canvas_fill": list(self.canvas_fill),
-                "last_dir": self.last_dir,
-            }
+        update_settings(  # mischt in die Datei, damit z. B. loupe_zoom erhalten bleibt
+            version=1,
+            styles=self.styles,
+            tool=self.tool,
+            canvas_fill=list(self.canvas_fill),
+            last_dir=self.last_dir,
         )
 
     def reset_settings(self, *_a):
