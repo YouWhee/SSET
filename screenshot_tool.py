@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pixelgenaues Screenshot-Tool mit Bildeditor für Linux (X11: Mint, Xfce, ...)
+Pixelgenaues Screenshot-Tool mit Bildeditor für Linux (Wayland und X11: Mint, Xfce, ...)
 
 1) Auswahl: Der Bildschirm wird eingefroren, Fadenkreuz + Lupe erlauben eine
    pixelgenaue Auswahl.
@@ -61,7 +61,12 @@ Einstellungen und Dateiformat:
 
 Abhängigkeiten:
   sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0
-  optional: xclip (Zwischenablage), libnotify-bin; xdotool + x11-utils (Rückfall für --window)
+  optional: libnotify-bin (Benachrichtigung)
+  X11:     xclip (Zwischenablage bleibt nach Programmende); xdotool + x11-utils (Rückfall --window)
+  Wayland: xdg-desktop-portal + Backend Deines Desktops (Aufnahme), wl-clipboard (wl-copy/wl-paste,
+           Zwischenablage bleibt nach Programmende); optional grim, spectacle oder gnome-screenshot
+           als Rückfall. Unter Wayland: Tab wechselt den Monitor, --window wählt das Fenster im
+           Dialog des Desktops.
 """
 
 import argparse
@@ -74,6 +79,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 from types import SimpleNamespace
@@ -86,7 +92,7 @@ gi.require_version("Pango", "1.0")
 gi.require_version("PangoCairo", "1.0")
 gi.require_version("GdkPixbuf", "2.0")
 import cairo  # noqa: E402
-from gi.repository import Gdk, GdkPixbuf, GLib, GObject, Gtk, Pango, PangoCairo  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango, PangoCairo  # noqa: E402
 
 ZOOM = 12  # Standard-Vergrößerung pro Pixel in der Lupe
 LOUPE_ZOOMS = (2, 5, 10, 12)  # wählbare Zoomstufen der Lupe
@@ -115,8 +121,276 @@ HIDE_DELAY_MS = 400  # Wartezeit, bis der Editor vor einer neuen Aufnahme versch
 # --------------------------------------------------------------------------
 
 
+def is_wayland():
+    """True, wenn GTK in einer Wayland-Sitzung läuft (nicht nur Xwayland)."""
+    display = Gdk.Display.get_default()
+    return display is not None and "Wayland" in type(display).__name__ + display.__gtype__.name
+
+
+class CaptureCancelled(Exception):
+    """Der Nutzer hat die Aufnahme im Dialog des Desktops abgebrochen."""
+
+
+def desktop_rects():
+    """Logische Rechtecke (x, y, w, h) aller Monitore."""
+    display = Gdk.Display.get_default()
+    rects = []
+    for i in range(display.get_n_monitors()):
+        g = display.get_monitor(i).get_geometry()
+        rects.append((g.x, g.y, g.width, g.height))
+    return rects
+
+
+def desktop_bounds(rects):
+    """Umschließendes Rechteck (x, y, w, h) aller Monitor-Rechtecke."""
+    x0 = min(r[0] for r in rects)
+    y0 = min(r[1] for r in rects)
+    x1 = max(r[0] + r[2] for r in rects)
+    y1 = max(r[1] + r[3] for r in rects)
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def portal_request_path(unique_name, token):
+    """Objektpfad der Portal-Anfrage (Antwort-Signal wird schon vor dem Aufruf abonniert)."""
+    sender = unique_name.lstrip(":").replace(".", "_")
+    return "/org/freedesktop/portal/desktop/request/%s/%s" % (sender, token)
+
+
+def portal_file_is_disposable(path, mtime, now, home):
+    """Vom Portal angelegte Bilddatei darf gelöscht werden: frisch, Bildendung, bekannter Ort."""
+    if not path.lower().endswith((".png", ".jpg", ".jpeg")):
+        return False
+    if now - mtime > 120:
+        return False
+    real = os.path.realpath(path)
+    roots = (os.path.realpath(home), "/tmp", "/var/tmp", "/run/user")
+    return any(real == r or real.startswith(r.rstrip("/") + "/") for r in roots)
+
+
+def load_capture_file(path):
+    pb = GdkPixbuf.Pixbuf.new_from_file(path)
+    if pb is None or pb.get_width() < 1 or pb.get_height() < 1:
+        raise RuntimeError("Aufnahmedatei ist leer")
+    return pb
+
+
+def portal_screenshot(interactive=False, timeout=90):
+    """Screenshot über xdg-desktop-portal (org.freedesktop.portal.Screenshot)."""
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    token = "sst_%d_%d" % (os.getpid(), int(time.time() * 1000) % 1000000000)
+    handle = portal_request_path(bus.get_unique_name(), token)
+    loop = GLib.MainLoop()
+    out = {}
+
+    def on_response(_conn, _sender, _path, _iface, _signal, params, *_rest):
+        out["code"], out["results"] = params.unpack()
+        loop.quit()
+
+    def on_timeout():
+        out["timeout"] = True
+        loop.quit()
+        return False
+
+    sub = bus.signal_subscribe(
+        "org.freedesktop.portal.Desktop",
+        "org.freedesktop.portal.Request",
+        "Response",
+        handle,
+        None,
+        Gio.DBusSignalFlags.NONE,
+        on_response,
+    )
+    timer = None
+    try:
+        options = {
+            "handle_token": GLib.Variant("s", token),
+            "interactive": GLib.Variant("b", bool(interactive)),
+        }
+        bus.call_sync(
+            "org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Screenshot",
+            "Screenshot",
+            GLib.Variant("(sa{sv})", ("", options)),
+            GLib.VariantType("(o)"),
+            Gio.DBusCallFlags.NONE,
+            10000,
+            None,
+        )
+        timer = GLib.timeout_add_seconds(timeout, on_timeout)
+        loop.run()
+    finally:
+        if timer is not None and not out.get("timeout"):
+            GLib.source_remove(timer)
+        bus.signal_unsubscribe(sub)
+    if "code" not in out:
+        raise RuntimeError("keine Antwort vom Portal (Zeitüberschreitung)")
+    if out["code"] == 1 and interactive:
+        raise CaptureCancelled()
+    if out["code"] != 0:
+        raise RuntimeError("Portal verweigert oder bricht ab (Antwort %d)" % out["code"])
+    uri = (out["results"] or {}).get("uri")
+    if not isinstance(uri, str) or not uri.startswith("file://"):
+        raise RuntimeError("Portal lieferte keine Datei")
+    path = GLib.filename_from_uri(uri)[0]
+    try:
+        pb = load_capture_file(path)
+    finally:  # die Datei hat nur für diese Aufnahme existiert
+        try:
+            if portal_file_is_disposable(
+                path, os.path.getmtime(path), time.time(), os.path.expanduser("~")
+            ):
+                os.remove(path)
+        except OSError:
+            pass
+    return pb
+
+
+def shell_dbus_screenshot():
+    """GNOME-/Cinnamon-kompatibler D-Bus-Dienst (schreibt das Bild in eine Temp-Datei)."""
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    tmp = tempfile.mkdtemp(prefix="screenshot_tool_")
+    path = os.path.join(tmp, "shot.png")
+    errors = []
+    try:
+        for name, obj in (
+            ("org.gnome.Shell.Screenshot", "/org/gnome/Shell/Screenshot"),
+            ("org.cinnamon.Screenshot", "/org/cinnamon/Screenshot"),
+        ):
+            try:
+                bus.call_sync(
+                    name,
+                    obj,
+                    name,
+                    "Screenshot",
+                    GLib.Variant("(bbs)", (False, False, path)),
+                    None,
+                    Gio.DBusCallFlags.NONE,
+                    10000,
+                    None,
+                )
+                if os.path.exists(path):
+                    return load_capture_file(path)
+            except GLib.Error as exc:
+                errors.append("%s: %s" % (name, exc.message))
+        raise RuntimeError("; ".join(errors) or "kein Dienst gefunden")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def tool_screenshot(argv_for_path, name):
+    """Kommandozeilenwerkzeug (grim, spectacle, gnome-screenshot) in eine Temp-Datei."""
+    if not shutil.which(name):
+        raise RuntimeError("%s ist nicht installiert" % name)
+    tmp = tempfile.mkdtemp(prefix="screenshot_tool_")
+    path = os.path.join(tmp, "shot.png")
+    try:
+        res = subprocess.run(
+            argv_for_path(path),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=30,
+        )
+        if res.returncode != 0 or not os.path.exists(path):
+            raise RuntimeError((res.stderr or "").strip() or "Rückgabewert %d" % res.returncode)
+        return load_capture_file(path)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+WAYLAND_BACKENDS = (
+    ("Desktop-Portal", lambda: portal_screenshot(False)),
+    ("Shell-D-Bus", shell_dbus_screenshot),
+    ("grim", lambda: tool_screenshot(lambda p: ["grim", p], "grim")),
+    (
+        "spectacle",
+        lambda: tool_screenshot(lambda p: ["spectacle", "-b", "-n", "-f", "-o", p], "spectacle"),
+    ),
+    (
+        "gnome-screenshot",
+        lambda: tool_screenshot(lambda p: ["gnome-screenshot", "-f", p], "gnome-screenshot"),
+    ),
+)
+
+
+def capture_screen_wayland():
+    """Ganzer Desktop unter Wayland: Portal, dann Rückfälle. Liefert (pixbuf, w, h, scale)."""
+    pixbuf, errors = None, []
+    for name, fn in WAYLAND_BACKENDS:
+        try:
+            pixbuf = fn()
+            break
+        except Exception as exc:  # jeder Weg darf scheitern, der nächste wird versucht
+            errors.append("  %s: %s" % (name, exc))
+            print("Aufnahme über %s fehlgeschlagen: %s" % (name, exc), file=sys.stderr)
+    if pixbuf is None:
+        sys.exit(
+            "Bildschirmaufnahme unter Wayland fehlgeschlagen:\n%s\n"
+            "Benötigt wird xdg-desktop-portal mit Backend für Deinen Desktop "
+            "(z. B. xdg-desktop-portal-gnome, -kde, -wlr, -xapp) "
+            "oder grim / spectacle / gnome-screenshot." % "\n".join(errors)
+        )
+    _x, _y, w, h = desktop_bounds(desktop_rects())
+    return pixbuf, w, h, pixbuf.get_width() / float(w)
+
+
+def clipboard_image_png():
+    """Aktuelles Zwischenablage-Bild als PNG-Bytes (wl-paste/xclip, sonst Gtk), sonst None."""
+    data = clipboard_tool_paste()
+    if data:
+        return data
+    try:
+        pb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_image()
+        if pb is not None:
+            ok, buf = pb.save_to_bufferv("png", [], [])
+            if ok:
+                return bytes(buf)
+    except (GLib.Error, TypeError, ValueError):
+        pass
+    return None
+
+
+def new_clipboard_image(before, wait=3.0):
+    """Wartet kurz, ob nach der Auswahl ein *neues* Bild in der Zwischenablage liegt.
+
+    Manche Desktops (z. B. ältere GNOME-Versionen wie bei Zorin OS 16) legen das gewählte Fenster
+    nur in die Zwischenablage, statt dem Portal eine Datei zu melden."""
+    end = time.monotonic() + wait
+    while True:
+        data = clipboard_image_png()
+        if data and data != before:
+            try:
+                return pixbuf_from_bytes(data)
+            except ValueError:
+                return None
+        if time.monotonic() >= end:
+            return None
+        time.sleep(0.25)
+
+
+def capture_window_wayland():
+    """Fenster oder Bereich im Auswahldialog des Desktops wählen (Portal, interaktiv).
+
+    Rückgabe: (pixbuf, scale) oder None bei Abbruch.
+    """
+    before = clipboard_image_png()  # zum Erkennen eines neuen Bildes nach der Auswahl
+    try:
+        pixbuf = portal_screenshot(True, timeout=300)
+    except (CaptureCancelled, Exception) as exc:
+        pixbuf = new_clipboard_image(before)  # Rückfall: Desktop hat nur die Zwischenablage gefüllt
+        if pixbuf is None:
+            if isinstance(exc, CaptureCancelled):
+                return None
+            sys.exit("Auswahl über das Desktop-Portal fehlgeschlagen: %s" % exc)
+    scale = float(max(1, Gdk.Display.get_default().get_monitor(0).get_scale_factor()))
+    return pixbuf, scale
+
+
 def capture_screen():
     """Gesamten virtuellen Bildschirm (alle Monitore) als Pixbuf aufnehmen."""
+    if is_wayland():
+        return capture_screen_wayland()
     root = Gdk.get_default_root_window()
     _x, _y, w, h = root.get_geometry()
     pixbuf = Gdk.pixbuf_get_from_window(root, 0, 0, w, h)
@@ -146,20 +420,69 @@ def notify(title, body):
         subprocess.Popen(["notify-send", "-i", "camera-photo", title, body])
 
 
+def clipboard_tool(wayland=None, which=shutil.which):
+    """Programm, das die Zwischenablage über das Programmende hinaus hält (sonst None)."""
+    if wayland is None:
+        wayland = is_wayland()
+    name = "wl-copy" if wayland else "xclip"
+    return name if which(name) else None
+
+
+def clipboard_tool_copy(png_bytes):
+    """PNG mit wl-copy (Wayland) bzw. xclip (X11) in die Zwischenablage legen. True = geklappt."""
+    tool = clipboard_tool()
+    if tool is None:
+        return False
+    if tool == "wl-copy":
+        argv = ["wl-copy", "--type", "image/png"]
+    else:
+        argv = ["xclip", "-selection", "clipboard", "-t", "image/png"]
+    try:
+        p = subprocess.Popen(
+            argv, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        p.stdin.write(png_bytes)
+        p.stdin.close()
+        try:
+            p.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass  # das Programm läuft weiter und liefert die Daten aus
+    except OSError:
+        return False
+    return True
+
+
+def clipboard_tool_paste():
+    """PNG aus der Zwischenablage über wl-paste (Wayland) bzw. xclip (X11) lesen, sonst None."""
+    if is_wayland():
+        argv = ["wl-paste", "--no-newline", "--type", "image/png"]
+        exe = "wl-paste"
+    else:
+        argv = ["xclip", "-selection", "clipboard", "-t", "image/png", "-o"]
+        exe = "xclip"
+    if not shutil.which(exe):
+        return None
+    try:
+        return (
+            subprocess.run(
+                argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3
+            ).stdout
+            or None
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def copy_to_clipboard(path, pixbuf):
     """Bild in die Zwischenablage legen (nur für --no-editor).
 
-    Mit xclip bleibt der Inhalt nach Programmende erhalten. Ohne xclip
-    bleibt das Tool unsichtbar im Hintergrund, bis die Zwischenablage
+    Mit wl-copy (Wayland) bzw. xclip (X11) bleibt der Inhalt nach Programmende erhalten.
+    Ohne dieses Programm bleibt das Tool unsichtbar im Hintergrund, bis die Zwischenablage
     anderweitig überschrieben wird (oder nach 10 Minuten).
     Rückgabe: True, wenn das Programm sofort beendet werden kann.
     """
-    if shutil.which("xclip"):
-        subprocess.Popen(
-            ["xclip", "-selection", "clipboard", "-t", "image/png", "-i", path],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+    ok, buf = pixbuf.save_to_bufferv("png", [], [])
+    if ok and clipboard_tool_copy(buf):
         return True
 
     clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
@@ -207,8 +530,19 @@ def crop(pixbuf, x, y, w, h, scale):
 
 
 class Overlay(Gtk.Window):
-    def __init__(self, pixbuf, width, height, scale, on_done):
-        super().__init__(type=Gtk.WindowType.POPUP)
+    """Vollbild-Auswahl mit Fadenkreuz und Lupe.
+
+    X11: randloses Fenster über allen Monitoren mit Zeiger-Grab. Wayland: Vollbildfenster auf
+    einem Monitor (Tab wechselt den Monitor); es gibt weder Grab noch Zeiger-Verschiebung,
+    die Pfeiltasten bewegen daher nur das eigene Fadenkreuz.
+    """
+
+    def __init__(self, pixbuf, width, height, scale, on_done, monitor=0, on_next=None):
+        wayland = is_wayland()
+        super().__init__(type=Gtk.WindowType.TOPLEVEL if wayland else Gtk.WindowType.POPUP)
+        self.wayland = wayland
+        self.monitor_index = monitor
+        self.on_next = on_next
         self.pixbuf = pixbuf
         self.scale = scale
         self.sw, self.sh = width, height
@@ -227,8 +561,10 @@ class Overlay(Gtk.Window):
         display = Gdk.Display.get_default()
         self.display = display
         self.seat = display.get_default_seat()
-        pointer = self.seat.get_pointer()
-        _s, px, py = pointer.get_position()
+        if wayland:  # Zeigerposition ist erst nach der ersten Bewegung bekannt
+            px, py = width // 2, height // 2
+        else:
+            _s, px, py = self.seat.get_pointer().get_position()
         self.cx = max(0, min(px, width - 1))
         self.cy = max(0, min(py, height - 1))
 
@@ -237,9 +573,13 @@ class Overlay(Gtk.Window):
         self.set_keep_above(True)
         self.set_skip_taskbar_hint(True)
         self.set_accept_focus(True)
-        self.move(0, 0)
-        self.set_default_size(width, height)
-        self.resize(width, height)
+        if wayland:
+            self.set_title("Screenshot-Tool: Bereich wählen")
+            self.set_default_size(width, height)
+        else:
+            self.move(0, 0)
+            self.set_default_size(width, height)
+            self.resize(width, height)
 
         self.add_events(
             Gdk.EventMask.POINTER_MOTION_MASK
@@ -263,6 +603,11 @@ class Overlay(Gtk.Window):
         self.get_window().set_cursor(cursor)
 
     def run(self):
+        if self.wayland:  # kein Grab unter Wayland: Vollbild auf dem gewählten Monitor
+            self.fullscreen_on_monitor(Gdk.Screen.get_default(), self.monitor_index)
+            self.show_all()
+            self.present()
+            return
         self.show_all()
         self._grab_tries = 0
         GLib.timeout_add(30, self._try_grab)
@@ -299,7 +644,8 @@ class Overlay(Gtk.Window):
         if self.done:
             return
         self.done = True
-        self.seat.ungrab()
+        if not self.wayland:
+            self.seat.ungrab()
         self.hide()
         Gdk.flush()
         if rect is None:
@@ -312,9 +658,8 @@ class Overlay(Gtk.Window):
     def move_pointer(self, dx, dy):
         self.cx = max(0, min(self.cx + dx, self.sw - 1))
         self.cy = max(0, min(self.cy + dy, self.sh - 1))
-        pointer = self.seat.get_pointer()
-        screen = self.get_screen()
-        pointer.warp(screen, self.cx, self.cy)
+        if not self.wayland:  # Wayland erlaubt kein Verschieben des Zeigers
+            self.seat.get_pointer().warp(self.get_screen(), self.cx, self.cy)
         self.queue_draw()
 
     # -- Ereignisse -------------------------------------------------------
@@ -373,10 +718,21 @@ class Overlay(Gtk.Window):
                 self.queue_draw()
             else:
                 self.finish(self.rect())
+        elif key == Gdk.KEY_Tab and self.on_next is not None:
+            self.switch_monitor()
         elif key in (Gdk.KEY_plus, Gdk.KEY_KP_Add):
             self.change_loupe_zoom(1)
         elif key in (Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
             self.change_loupe_zoom(-1)
+
+    def switch_monitor(self):
+        """Tab: Auswahl auf dem nächsten Monitor neu starten (nur Wayland, mehrere Monitore)."""
+        if self.done:
+            return
+        self.done = True
+        self.hide()
+        GLib.idle_add(self.destroy)
+        self.on_next()
 
     def on_scroll(self, _w, ev):
         """Mausrad: Lupen-Zoom ändern (hoch = stärker)."""
@@ -472,8 +828,10 @@ class Overlay(Gtk.Window):
         info_h = 3 * 18 + 8
         total_h = size + info_h
 
-        mon = self.display.get_monitor_at_point(self.cx, self.cy)
-        geo = mon.get_geometry()
+        if self.wayland:  # Koordinaten sind relativ zum Overlay-Fenster (= ein Monitor)
+            geo = SimpleNamespace(x=0, y=0, width=self.sw, height=self.sh)
+        else:
+            geo = self.display.get_monitor_at_point(self.cx, self.cy).get_geometry()
         mx = self.cx + LOUPE_OFFSET
         my = self.cy + LOUPE_OFFSET
         if mx + size > geo.x + geo.width:
@@ -564,6 +922,29 @@ class Overlay(Gtk.Window):
             cr.set_source_rgb(1, 1, 1)
             cr.set_line_width(1)
             cr.stroke()
+
+
+def run_overlay(pixbuf, w, h, scale, on_done):
+    """Auswahl-Overlay starten (X11: ein Fenster, Wayland: Vollbild je Monitor, Tab wechselt)."""
+    if not is_wayland():
+        Overlay(pixbuf, w, h, scale, on_done).run()
+        return
+    rects = desktop_rects()
+    ox, oy, _bw, _bh = desktop_bounds(rects)
+    n = len(rects)
+    primary = Gdk.Display.get_default().get_primary_monitor()
+    start = 0
+    if primary is not None:
+        g = primary.get_geometry()
+        start = next((i for i, r in enumerate(rects) if r == (g.x, g.y, g.width, g.height)), 0)
+
+    def open_on(i):
+        x, y, mw, mh = rects[i]
+        sub = crop(pixbuf, x - ox, y - oy, mw, mh, scale)
+        nxt = (lambda: open_on((i + 1) % n)) if n > 1 else None
+        Overlay(sub, mw, mh, scale, on_done, monitor=i, on_next=nxt).run()
+
+    open_on(start)
 
 
 # --------------------------------------------------------------------------
@@ -1217,10 +1598,114 @@ def make_icon(name, color, size=22, sf=1):
     return surf
 
 
-def theme_foreground():
-    """Textfarbe des aktuellen GTK-Themes (damit Icons auch im Dunkelmodus passen)."""
+def desktop_prefers_dark():
+    """True, wenn der Desktop den Dunkelmodus wünscht (None: nicht ermittelbar).
+
+    GTK3-Programme folgen dem Dunkelmodus von GNOME/Fedora nicht von selbst (nur GTK4/libadwaita).
+    Quelle 1: Desktop-Portal (org.freedesktop.appearance color-scheme: 1 = dunkel, 2 = hell),
+    Quelle 2: GSettings (org.gnome.desktop.interface color-scheme / org.cinnamon.desktop.interface).
+    """
     try:
-        c = Gtk.Button().get_style_context().get_color(Gtk.StateFlags.NORMAL)
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        res = bus.call_sync(
+            "org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Settings",
+            "Read",
+            GLib.Variant("(ss)", ("org.freedesktop.appearance", "color-scheme")),
+            None,
+            Gio.DBusCallFlags.NONE,
+            1500,
+            None,
+        )
+        val = res.unpack()[0]
+        while isinstance(val, GLib.Variant):  # je nach Version ein- oder zweifach verpackt
+            val = val.unpack()
+        if val in (1, 2):
+            return val == 1
+    except Exception:
+        pass
+    try:
+        src = Gio.SettingsSchemaSource.get_default()
+        for schema in ("org.gnome.desktop.interface", "org.cinnamon.desktop.interface"):
+            sch = src.lookup(schema, True) if src else None
+            if sch is not None and sch.has_key("color-scheme"):
+                scheme = Gio.Settings.new(schema).get_string("color-scheme")
+                if scheme in ("prefer-dark", "prefer-light"):
+                    return scheme == "prefer-dark"
+    except Exception:
+        pass
+    return None
+
+
+def apply_color_scheme():
+    """Dunkelmodus des Desktops auf GTK3 übertragen (muss vor dem ersten Fenster laufen)."""
+    if os.environ.get("GTK_THEME"):  # ausdrücklich gewähltes Theme nicht überschreiben
+        return
+    settings = Gtk.Settings.get_default()
+    if settings is None:
+        return
+    dark = desktop_prefers_dark()
+    if dark is None:
+        return
+    # Ein Theme, das selbst dunkel ist (z. B. Mint-Y-Dark), bleibt unberührt.
+    name = (settings.get_property("gtk-theme-name") or "").lower()
+    if dark and "dark" not in name:
+        settings.set_property("gtk-application-prefer-dark-theme", True)
+    elif not dark:
+        settings.set_property("gtk-application-prefer-dark-theme", False)
+
+
+_TOOLBAR_CSS = None
+
+
+def install_toolbar_css(fg):
+    """Kontrast für die Editor-Schaltflächen (manche Themes, z. B. Adwaita hell, zeichnen sie
+    fast randlos). Alle Farben leiten sich von der Textfarbe des Themes ab, passen also in
+    helle und dunkle Themes."""
+    r, g, b = (int(round(c * 255)) for c in fg)
+
+    dark = (0.299 * fg[0] + 0.587 * fg[1] + 0.114 * fg[2]) > 0.5  # helle Schrift = dunkles Theme
+    k = 0.5 if dark else 1.0  # im Dunkelmodus darf der Rahmen schwächer sein
+
+    def a(alpha):
+        return f"rgba({r},{g},{b},{round(alpha * k, 3)})"
+
+    css = f"""
+    .sst-editor button {{
+        background-image: none;
+        background-color: {a(0.07)};
+        border: 1px solid {a(0.38)};
+        box-shadow: none;
+    }}
+    .sst-editor button:hover {{ background-color: {a(0.16)}; border-color: {a(0.6)}; }}
+    .sst-editor button:active, .sst-editor button:checked {{
+        background-color: {a(0.28)};
+        border-color: {a(0.8)};
+    }}
+    .sst-editor button:disabled {{ background-color: {a(0.03)}; border-color: {a(0.18)}; }}
+    """
+    global _TOOLBAR_CSS
+    try:
+        screen = Gdk.Screen.get_default()
+        if _TOOLBAR_CSS is not None:
+            Gtk.StyleContext.remove_provider_for_screen(screen, _TOOLBAR_CSS)
+        _TOOLBAR_CSS = Gtk.CssProvider()
+        _TOOLBAR_CSS.load_from_data(css.encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_screen(
+            screen, _TOOLBAR_CSS, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+    except Exception:
+        pass
+
+
+def theme_foreground(widget=None):
+    """Textfarbe des aktuellen GTK-Themes (damit Icons auch im Dunkelmodus passen).
+
+    Mit `widget` (dem echten Fenster) wird dessen tatsächlich dargestellte Farbe gelesen."""
+    try:
+        w = widget if widget is not None else Gtk.Button()
+        c = w.get_style_context().get_color(Gtk.StateFlags.NORMAL)
         if c.alpha > 0:
             return (c.red, c.green, c.blue)
     except Exception:
@@ -2242,7 +2727,11 @@ class Editor(Gtk.Window):
         last = cfg.get("last_dir")
         self.last_dir = last if isinstance(last, str) and os.path.isdir(last) else None
 
-        self.fg = theme_foreground()
+        self._icon_log = []  # (Image, Name, Größe) für die Neufärbung bei Themewechsel
+        self.get_style_context().add_class("sst-editor")
+        self.fg = theme_foreground(self)
+        install_toolbar_css(self.fg)
+        self.connect("style-updated", self._on_style_updated)
         try:
             self.sf = max(1, Gdk.Display.get_default().get_monitor(0).get_scale_factor())
         except Exception:
@@ -2267,7 +2756,23 @@ class Editor(Gtk.Window):
     # -- Aufbau -----------------------------------------------------------
 
     def _icon(self, name, size=22):
-        return Gtk.Image.new_from_surface(make_icon(name, self.fg, size, self.sf))
+        img = Gtk.Image.new_from_surface(make_icon(name, self.fg, size, self.sf))
+        self._icon_log.append((img, name, size))
+        return img
+
+    def _on_style_updated(self, *_):
+        """Theme oder Hell/Dunkel gewechselt: Icons und Button-Rahmen in der neuen Farbe."""
+        fg = theme_foreground(self)
+        if max(abs(a - b) for a, b in zip(fg, self.fg)) < 0.02:
+            return
+        self.fg = fg
+        install_toolbar_css(fg)
+        for img, name, size in self._icon_log:
+            img.set_from_surface(make_icon(name, fg, size, self.sf))
+        self._ic_linewidth = make_icon("linewidth", fg, 20, self.sf)
+        self._ic_strength = make_icon("blur", fg, 20, self.sf)
+        blur = getattr(self, "_width_blur", False)
+        self.img_width.set_from_surface(self._ic_strength if blur else self._ic_linewidth)
 
     def _icon_button(self, icon, tip, cb):
         b = Gtk.Button()
@@ -2638,6 +3143,7 @@ class Editor(Gtk.Window):
             for w in (self.w_bold, self.w_italic, self.w_underline):
                 w.set_sensitive(kind == "text")
             self.w_number.set_sensitive(self.tool == "number" and not self.empty)
+            self._width_blur = blur
             self.img_width.set_from_surface(self._ic_strength if blur else self._ic_linewidth)
             tip = (
                 "Stärke (Blockgröße in Pixeln)"
@@ -2795,6 +3301,21 @@ class Editor(Gtk.Window):
         self.move_layer(i, i + step)
         self.say("Ebene verschoben: jetzt Ebene %d." % (i + step + 2))
 
+    def _focus_canvas(self):
+        """Tastaturfokus auf die Zeichenfläche setzen, ohne die Ansicht zu verschieben.
+
+        Der Viewport des ScrolledWindow scrollt beim ersten Fokus automatisch an den Anfang
+        der (größeren) Zeichenfläche. Die Bildlaufposition wird deshalb gemerkt und danach
+        wiederhergestellt.
+        """
+        ha, va = self.scrolled.get_hadjustment(), self.scrolled.get_vadjustment()
+        h, v = ha.get_value(), va.get_value()
+        self.canvas.grab_focus()
+        if ha.get_value() != h:
+            ha.set_value(h)
+        if va.get_value() != v:
+            va.set_value(v)
+
     def _on_layer_selected(self, _lb, row):
         """Klick auf eine Ebene wählt das Objekt im Bild aus."""
         if self._layers_busy or row is None or self.empty:
@@ -2811,7 +3332,7 @@ class Editor(Gtk.Window):
                 self.selected = it
                 self._sync_widgets()
                 self.touch()
-            self.canvas.grab_focus()
+            self._focus_canvas()
         finally:
             self._layers_busy = False
         GLib.idle_add(self._refresh_layers)  # erst nach dem Signal neu aufbauen
@@ -3109,7 +3630,7 @@ class Editor(Gtk.Window):
         return None
 
     def on_press(self, _w, ev):
-        self.canvas.grab_focus()
+        self._focus_canvas()
         if self.empty:
             return
         x, y = self._pt(ev)
@@ -3548,18 +4069,13 @@ class Editor(Gtk.Window):
         """Bild aus der Zwischenablage (Gtk, sonst xclip, sonst kopierte Bilddatei)."""
         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         pb = cb.wait_for_image()
-        if pb is None and shutil.which("xclip"):
-            try:
-                out = subprocess.run(
-                    ["xclip", "-selection", "clipboard", "-t", "image/png", "-o"],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL,
-                    timeout=3,
-                ).stdout
-                if out:
+        if pb is None:
+            out = clipboard_tool_paste()
+            if out:
+                try:
                     pb = pixbuf_from_bytes(out)
-            except (OSError, subprocess.SubprocessError, ValueError):
-                pb = None
+                except ValueError:
+                    pb = None
         if pb is None:  # z. B. Datei im Dateimanager kopiert
             try:
                 for uri in cb.wait_for_uris() or []:
@@ -3658,25 +4174,8 @@ class Editor(Gtk.Window):
         if pb is None:
             self.error("Kopieren fehlgeschlagen.")
             return
-        if shutil.which("xclip"):
-            ok, buf = pb.save_to_bufferv("png", [], [])
-            try:
-                p = subprocess.Popen(
-                    ["xclip", "-selection", "clipboard", "-t", "image/png"],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-                p.stdin.write(buf)
-                p.stdin.close()
-                try:
-                    p.wait(timeout=2)
-                except subprocess.TimeoutExpired:
-                    pass
-            except OSError as exc:
-                self.error("Kopieren fehlgeschlagen: %s" % exc)
-                return
-        else:
+        ok, buf = pb.save_to_bufferv("png", [], [])
+        if not (ok and clipboard_tool_copy(buf)):
             cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
             cb.set_image(pb)
             cb.store()
@@ -3887,7 +4386,8 @@ class Editor(Gtk.Window):
             return
         self._win_geom = (self.get_position(), self.get_size())
         self.hide()
-        GLib.timeout_add(HIDE_DELAY_MS, self._start_capture)
+        # unter Wayland braucht der Desktop etwas länger, bis das Fenster wirklich weg ist
+        GLib.timeout_add(HIDE_DELAY_MS * (2 if is_wayland() else 1), self._start_capture)
 
     def _start_capture(self):
         try:
@@ -3896,7 +4396,7 @@ class Editor(Gtk.Window):
             self._restore_window()
             self.error(str(exc.code or "Bildschirmaufnahme fehlgeschlagen."))
             return False
-        Overlay(pixbuf, w, h, scale, lambda res: self._capture_done(res, scale)).run()
+        run_overlay(pixbuf, w, h, scale, lambda res: self._capture_done(res, scale))
         return False
 
     def _capture_done(self, result, scale):
@@ -3972,7 +4472,7 @@ class Editor(Gtk.Window):
     def on_delete(self, *_a):
         """True = Fenster nur verstecken (Zwischenablage ohne xclip am Leben halten)."""
         self.persist_settings()
-        if self.gtk_clip_used and not shutil.which("xclip"):
+        if self.gtk_clip_used and clipboard_tool() is None:
             self.hide()
             keep_alive_until_clipboard_changes(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD))
             return True
@@ -4168,7 +4668,11 @@ def main():
     )
     ap.add_argument("--uninstall", action="store_true", help="--install rückgängig machen")
     ap.add_argument("--full", action="store_true", help="alle Bildschirme aufnehmen")
-    ap.add_argument("--window", action="store_true", help="aktives Fenster aufnehmen")
+    ap.add_argument(
+        "--window",
+        action="store_true",
+        help="aktives Fenster aufnehmen (Wayland: Fenster im Dialog des Desktops wählen)",
+    )
     ap.add_argument("--delay", type=float, default=0.0, help="Wartezeit vor der Aufnahme (s)")
     ap.add_argument("--dir", default=None, help="Zielordner (Standard: ~/Bilder/Screenshots)")
     ap.add_argument(
@@ -4189,6 +4693,7 @@ def main():
     if args.uninstall:
         uninstall_launcher()
         return
+    apply_color_scheme()
     Gtk.Window.set_default_icon_list(app_icon_pixbufs())  # Fenster- und Taskleisten-Icon
 
     if args.editor and not args.file:  # leerer Editor mit den letzten Einstellungen
@@ -4215,7 +4720,14 @@ def main():
     else:
         time.sleep(0.15)  # Zeit für das Schließen des Startmenüs/Tastenkürzels
 
-    pixbuf, w, h, scale = capture_screen()
+    window_result = None
+    if args.window and is_wayland():  # Fenster-Wahl übernimmt der Desktop (Portal)
+        window_result = capture_window_wayland()
+        if window_result is None:
+            return
+        pixbuf, w, h, scale = window_result[0], 0, 0, window_result[1]
+    else:
+        pixbuf, w, h, scale = capture_screen()
 
     def handle_result(result):
         """Ergebnis der Aufnahme: Editor öffnen oder (alt) direkt speichern."""
@@ -4242,6 +4754,11 @@ def main():
         Gtk.main()
         return
 
+    if window_result is not None:
+        handle_result(pixbuf)
+        Gtk.main()
+        return
+
     if args.window:
         try:
             x, y, ww, wh = clip_rect(*active_window_rect(), w, h)
@@ -4251,7 +4768,7 @@ def main():
         Gtk.main()
         return
 
-    Overlay(pixbuf, w, h, scale, handle_result).run()
+    run_overlay(pixbuf, w, h, scale, handle_result)
     Gtk.main()
 
 
