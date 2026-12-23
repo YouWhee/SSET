@@ -9,8 +9,8 @@
 Pixelgenaue Screenshots unter Linux (Wayland / X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, keine weitere Installation nötig, aber möglich um SSET im User Menü zu installieren, und das AppIcon im System zu registrieren.
 
 **Entwickelt und getestet unter:**
-- Linux Mint 22.3 (Zena - Cinnamon X11/Wayland & Xfce X11)
-- Linux Mint 27 (Adrien - Cinnamon X11/Wayland)
+- Linux Mint 22.3 (Zena - Cinnamon X11 & Xfce X11)
+- Linux Mint 27 (Adrien - Cinnamon X11 / Wayland)
 - Fedora 45 - Wayland
 - ZorinOS 16.1 - Wayland    
 
@@ -60,14 +60,33 @@ zusätzlich zum Skript den Ordner `~/.config/screenshot_tool/` löschen (Screens
 
 Der Editor folgt dem Hell/Dunkel-Schalter des Desktops (auch bei GNOME/Fedora, wo GTK3-Programme das nicht von selbst tun). Das Tool fragt dafür das Desktop-Portal bzw. GSettings ab. Mit `GTK_THEME=Adwaita:dark` (oder `Adwaita`) vor dem Start lässt sich das Theme erzwingen. Die Icons werden in der Textfarbe des Themes gezeichnet und passen sich an.
 
+<img width="957" height="460" alt="Screenshot_2026-12-23_20-02-17" src="https://github.com/user-attachments/assets/0e7c093a-9f82-46f6-bb8a-082e2c982c6f" />
+</br>
+*Das Aussehen ist vom Theme des Systems abhängig.*  
+</br>
+
 ## Wayland
 
 Das Tool läuft in Wayland- und X11-Sitzungen (reine Wayland-Systeme ohne Xwayland eingeschlossen). Unter Wayland darf ein Programm den Bildschirm nicht selbst auslesen, deshalb gilt:
+
+| <img width="453" height="232" alt="Screenshot_2026-12-23_20-04-44" src="https://github.com/user-attachments/assets/13a522fe-0c5c-4ff1-bb4c-b67026bd3021" />
+ | <img width="468" height="208" alt="Screenshot_2026-12-23_12-23-40" src="https://github.com/user-attachments/assets/2e4d657c-a6ae-4380-954e-aee9f577d860" />
+ |
+| --- | --- |
+|Wayland Systemhinweis | Wayland Systemhinweis |   
 
 - **Aufnahme:** Das Tool holt einen Screenshot über das Desktop-Portal (beim ersten Mal kann der Desktop um Erlaubnis fragen), zeigt ihn eingefroren im Vollbild und Du wählst mit Fadenkreuz + Lupe wie gewohnt. Schlägt das Portal fehl, werden `grim`, `spectacle` und `gnome-screenshot` versucht. Die vom Portal angelegte Bilddatei wird nach dem Einlesen wieder gelöscht.
 - **Mehrere Monitore:** Die Auswahl läuft auf einem Monitor; mit **Tab** springt sie zum nächsten.
 - **Pfeiltasten:** Sie bewegen unter Wayland nur das eigene Fadenkreuz (der Mauszeiger lässt sich nicht verschieben); Mausbewegung übernimmt wieder.
 - **`--window`:** Das aktive Fenster ist unter Wayland nicht ermittelbar. Stattdessen wählst Du Fenster oder Bereich im Auswahldialog Deines Desktops (Portal); das Ergebnis geht direkt in den Editor. Legt der Desktop das gewählte Fenster nur in die Zwischenablage statt eine Datei zu melden (so bei älteren GNOME-Versionen, z. B. Zorin OS 16), übernimmt das Tool das neue Bild von dort. Das dauert nach dem Abbruch bis zu 3 Sekunden.
+
+|  |  |  |
+|----------|----------|----------|
+|<img width="615" height="450" alt="Screenshot_2026-12-23_12-24-03" src="https://github.com/user-attachments/assets/b539a4e9-6eb6-41d6-8213-53124343f92e" />
+  |  <img width="615" height="450" alt="Screenshot_2026-12-23_12-24-21" src="https://github.com/user-attachments/assets/6deb2b6f-be5a-44e6-a64b-65a59c3dfcbf" />
+ | <img width="981" height="759" alt="Screenshot_2026-12-23_12-24-26" src="https://github.com/user-attachments/assets/3d01cc7b-1564-4d2b-be41-b03746dec006" />
+  |   
+
 - **Zwischenablage:** mit `wl-clipboard` bleibt das Bild nach Programmende erhalten, sonst nur solange das Tool läuft.
 
 
