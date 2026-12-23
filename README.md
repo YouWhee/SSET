@@ -78,7 +78,7 @@ Das Tool läuft in Wayland- und X11-Sitzungen (reine Wayland-Systeme ohne Xwayla
 
 | <img width="615" height="450" alt="Screenshot_2026-12-23_12-24-03" src="https://github.com/user-attachments/assets/b539a4e9-6eb6-41d6-8213-53124343f92e" /> | <img width="615" height="450" alt="Screenshot_2026-12-23_12-24-21" src="https://github.com/user-attachments/assets/6deb2b6f-be5a-44e6-a64b-65a59c3dfcbf" /> | <img width="981" height="759" alt="Screenshot_2026-12-23_12-24-26" src="https://github.com/user-attachments/assets/3d01cc7b-1564-4d2b-be41-b03746dec006" /> |
 |----------|----------|----------|
-| Ablauf | unter | Fedora  |   
+| Beispiel: | Fensterauswahl unter | Fedora  |   
 
 - **Zwischenablage:** mit `wl-clipboard` bleibt das Bild nach Programmende erhalten, sonst nur solange das Tool läuft.
 
