@@ -14,7 +14,7 @@ Pixelgenaue Screenshots unter Linux (Wayland / X11) aufnehmen und danach im eige
 - Fedora 45 - Wayland
 - ZorinOS 16.1 - Wayland    
 
-<img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
+<img width="1439" height="899" alt="Screenshot_2026-12-23_21-26-08" src="https://github.com/user-attachments/assets/b7f04ddc-5f3b-46f1-8dc6-c3912ff317c4" />  
 
 <img width="1040" height="708" alt="Screenshot_2026-12-23_20-59-58" src="https://github.com/user-attachments/assets/b0f00f8d-30f9-40bf-8917-4de69e2b7680" />
 
