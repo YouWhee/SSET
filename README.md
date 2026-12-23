@@ -76,12 +76,9 @@ Das Tool läuft in Wayland- und X11-Sitzungen (reine Wayland-Systeme ohne Xwayla
 - **Pfeiltasten:** Sie bewegen unter Wayland nur das eigene Fadenkreuz (der Mauszeiger lässt sich nicht verschieben); Mausbewegung übernimmt wieder.
 - **`--window`:** Das aktive Fenster ist unter Wayland nicht ermittelbar. Stattdessen wählst Du Fenster oder Bereich im Auswahldialog Deines Desktops (Portal); das Ergebnis geht direkt in den Editor. Legt der Desktop das gewählte Fenster nur in die Zwischenablage statt eine Datei zu melden (so bei älteren GNOME-Versionen, z. B. Zorin OS 16), übernimmt das Tool das neue Bild von dort. Das dauert nach dem Abbruch bis zu 3 Sekunden.
 
-|  |  |  |
+| <img width="615" height="450" alt="Screenshot_2026-12-23_12-24-03" src="https://github.com/user-attachments/assets/b539a4e9-6eb6-41d6-8213-53124343f92e" /> | <img width="615" height="450" alt="Screenshot_2026-12-23_12-24-21" src="https://github.com/user-attachments/assets/6deb2b6f-be5a-44e6-a64b-65a59c3dfcbf" /> | <img width="981" height="759" alt="Screenshot_2026-12-23_12-24-26" src="https://github.com/user-attachments/assets/3d01cc7b-1564-4d2b-be41-b03746dec006" /> |
 |----------|----------|----------|
-|<img width="615" height="450" alt="Screenshot_2026-12-23_12-24-03" src="https://github.com/user-attachments/assets/b539a4e9-6eb6-41d6-8213-53124343f92e" />
-  |  <img width="615" height="450" alt="Screenshot_2026-12-23_12-24-21" src="https://github.com/user-attachments/assets/6deb2b6f-be5a-44e6-a64b-65a59c3dfcbf" />
- | <img width="981" height="759" alt="Screenshot_2026-12-23_12-24-26" src="https://github.com/user-attachments/assets/3d01cc7b-1564-4d2b-be41-b03746dec006" />
-  |   
+|  |  |    |   
 
 - **Zwischenablage:** mit `wl-clipboard` bleibt das Bild nach Programmende erhalten, sonst nur solange das Tool läuft.
 
