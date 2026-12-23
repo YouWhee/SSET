@@ -67,9 +67,9 @@ Der Editor folgt dem Hell/Dunkel-Schalter des Desktops (auch bei GNOME/Fedora, w
 Das Tool läuft in Wayland- und X11-Sitzungen (reine Wayland-Systeme ohne Xwayland eingeschlossen). Unter Wayland darf ein Programm den Bildschirm nicht selbst auslesen, deshalb gilt:
 </br>
 
-| | | 
+| | |
 | <img width="453" height="232" alt="Screenshot_2026-12-23_20-04-44" src="https://github.com/user-attachments/assets/13a522fe-0c5c-4ff1-bb4c-b67026bd3021" /> | <img width="468" height="208" alt="Screenshot_2026-12-23_12-23-40" src="https://github.com/user-attachments/assets/2e4d657c-a6ae-4380-954e-aee9f577d860" /> |
-|----------|----------|----------|
+|----------|----------|
 </br>
 
 - **Aufnahme:** Das Tool holt einen Screenshot über das Desktop-Portal (beim ersten Mal kann der Desktop um Erlaubnis fragen), zeigt ihn eingefroren im Vollbild und Du wählst mit Fadenkreuz + Lupe wie gewohnt. Schlägt das Portal fehl, werden `grim`, `spectacle` und `gnome-screenshot` versucht. Die vom Portal angelegte Bilddatei wird nach dem Einlesen wieder gelöscht.
