@@ -16,10 +16,7 @@ Pixelgenaue Screenshots unter Linux (Wayland / X11) aufnehmen und danach im eige
 
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
-<img width="1040" height="708" alt="Screenshot_2026-11-09_23-24-17" src="https://github.com/user-attachments/assets/7bc94596-0d50-47b1-8dd1-5f467461bde3" />
-
-
-
+<img width="1040" height="708" alt="Screenshot_2026-12-23_20-59-58" src="https://github.com/user-attachments/assets/b0f00f8d-30f9-40bf-8917-4de69e2b7680" />
 
 ## Was kann das Programm?
 
