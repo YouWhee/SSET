@@ -18,6 +18,9 @@ Pixelgenaue Screenshots unter Linux (Wayland / X11) aufnehmen und danach im eige
 
 <img width="1040" height="708" alt="Screenshot_2026-12-23_20-59-58" src="https://github.com/user-attachments/assets/b0f00f8d-30f9-40bf-8917-4de69e2b7680" />
 
+<img width="1040" height="716" alt="Screenshot_2026-12-23_21-44-09" src="https://github.com/user-attachments/assets/8e0f20d8-7c71-4950-bf11-b95579fc9456" />
+
+
 ## Was kann das Programm?
 
 - **Aufnahme:** Bildschirm wird eingefroren, **Fadenkreuz + Lupe** (Zoomstufen 2×, 5×, 10×, 12×; Standard = 12×, Vorschau 15×15 Pixel; Zoomstufe durch Mausscollrad oder +/- Tasten änderbar) zeigen Koordinaten, Auswahlgröße und Farbwert. Auswahl per Ziehen *oder* Klick–Klick, Feinkorrektur mit Pfeiltasten (1 px, mit Umschalt 10 px). Außerdem: alle Bildschirme (`--full`) und aktives Fenster samt Titelleiste und Rahmen (`--window`).  
