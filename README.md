@@ -6,7 +6,13 @@
 </div>
 
 
-Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, keine weitere Installation nötig. Entwickelt für Linux Mint 22.3 (Zena). (getestet mit Cinnamon und Xfce).    
+Pixelgenaue Screenshots unter Linux (Wayland / X11) aufnehmen und danach im eigenen Editor bearbeiten. Ein Python-Skript, keine weitere Installation nötig, aber möglich um SSET im User Menü zu installieren, und das AppIcon im System zu registrieren.
+
+**Entwickelt und getestet unter:**
+- Linux Mint 22.3 (Zena - Cinnamon X11/Wayland & Xfce X11)
+- Linux Mint 27 (Adrien - Cinnamon X11/Wayland)
+- Fedora 45 - Wayland
+- ZorinOS 16.1 - Wayland    
 
 <img width="1478" height="964" alt="Screenshot_2026-10-21_15-07-42" src="https://github.com/user-attachments/assets/5f777530-2c64-421b-b715-4f0dbe71dda2" />  
 
@@ -36,18 +42,33 @@ Pixelgenaue Screenshots unter Linux (X11) aufnehmen und danach im eigenen Editor
 
 ```bash
 sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0     # nötig
-sudo apt install xclip libnotify-bin xdotool x11-utils           # optional
+sudo apt install libnotify-bin                                   # optional (Benachrichtigung)
+sudo apt install xclip xdotool x11-utils                         # optional, X11-Sitzung
+sudo apt install wl-clipboard xdg-desktop-portal                 # Wayland-Sitzung (plus Portal-Backend Deines Desktops)
 python3 screenshot_tool.py              # sofort Aufnahme, danach Editor
 python3 screenshot_tool.py --install    # optional: Menüeintrag, Programm-Icon, .sset-Dateityp (nur ~/.local/share)
 python3 screenshot_tool.py --uninstall  # entfernt Menüeintrag, Icons, Dateityp wieder
-```  
+``` 
 Tipp: In den Tastatureinstellungen `python3 /Pfad/screenshot_tool.py` auf *Druck* legen.
 
 **Vollständiges entfernen:**  
 zusätzlich zum Skript den Ordner `~/.config/screenshot_tool/` löschen (Screenshots bleiben unberührt). 
 
-**Abhängigkeiten:**  
-Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *Optional:* `xclip` (Zwischenablage bleibt nach Programmende erhalten; ohne xclip nur, solange das Tool läuft), `libnotify-bin` (Benachrichtigung), `xdotool` + `x11-utils` (nur Rückfall für `--window`, falls der Fenstermanager das aktive Fenster nicht meldet). **Nur X11, kein Wayland.**  
+**Abhängigkeiten:** Python 3, GTK 3 + PyGObject + pycairo (Pflicht). *X11:* `xclip` (Zwischenablage bleibt nach Programmende erhalten), `xdotool` + `x11-utils` (nur Rückfall für `--window`). *Wayland:* `xdg-desktop-portal` mit dem Backend Deines Desktops (z. B. `-gnome`, `-kde`, `-wlr`, `-xapp`) für die Aufnahme, `wl-clipboard` (`wl-copy`/`wl-paste`) damit die Zwischenablage nach Programmende erhalten bleibt; als Rückfall für die Aufnahme dienen `grim`, `spectacle` oder `gnome-screenshot`. Optional `libnotify-bin`. Die Sitzungsart (Wayland oder X11) wird automatisch erkannt.
+
+## Darkmode / Lightmode
+
+Der Editor folgt dem Hell/Dunkel-Schalter des Desktops (auch bei GNOME/Fedora, wo GTK3-Programme das nicht von selbst tun). Das Tool fragt dafür das Desktop-Portal bzw. GSettings ab. Mit `GTK_THEME=Adwaita:dark` (oder `Adwaita`) vor dem Start lässt sich das Theme erzwingen. Die Icons werden in der Textfarbe des Themes gezeichnet und passen sich an.
+
+## Wayland
+
+Das Tool läuft in Wayland- und X11-Sitzungen (reine Wayland-Systeme ohne Xwayland eingeschlossen). Unter Wayland darf ein Programm den Bildschirm nicht selbst auslesen, deshalb gilt:
+
+- **Aufnahme:** Das Tool holt einen Screenshot über das Desktop-Portal (beim ersten Mal kann der Desktop um Erlaubnis fragen), zeigt ihn eingefroren im Vollbild und Du wählst mit Fadenkreuz + Lupe wie gewohnt. Schlägt das Portal fehl, werden `grim`, `spectacle` und `gnome-screenshot` versucht. Die vom Portal angelegte Bilddatei wird nach dem Einlesen wieder gelöscht.
+- **Mehrere Monitore:** Die Auswahl läuft auf einem Monitor; mit **Tab** springt sie zum nächsten.
+- **Pfeiltasten:** Sie bewegen unter Wayland nur das eigene Fadenkreuz (der Mauszeiger lässt sich nicht verschieben); Mausbewegung übernimmt wieder.
+- **`--window`:** Das aktive Fenster ist unter Wayland nicht ermittelbar. Stattdessen wählst Du Fenster oder Bereich im Auswahldialog Deines Desktops (Portal); das Ergebnis geht direkt in den Editor. Legt der Desktop das gewählte Fenster nur in die Zwischenablage statt eine Datei zu melden (so bei älteren GNOME-Versionen, z. B. Zorin OS 16), übernimmt das Tool das neue Bild von dort. Das dauert nach dem Abbruch bis zu 3 Sekunden.
+- **Zwischenablage:** mit `wl-clipboard` bleibt das Bild nach Programmende erhalten, sonst nur solange das Tool läuft.
 
 
 ## Start-Optionen
